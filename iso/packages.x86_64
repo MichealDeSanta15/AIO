@@ -1,19 +1,20 @@
 #
-# Packages included in the AIO live environment and installer.
+# Packages included in the AIO live environment.
 #
-# Keep this list deliberate. Every package here is memory, boot time and
-# maintenance burden. Additions need a reason in the commit message.
+# Every name here is checked against the Arch repositories. A single typo
+# breaks the ISO build, so additions need verification.
+#
+# Deliberately absent: kde-applications-meta (300+ packages), telemetry,
+# indexers, snapd, and anything that adds idle memory without adding capability.
 #
 
 # --- base system -----------------------------------------------------------
 base
-base-devel
 linux
 linux-firmware
 linux-headers
 amd-ucode
 intel-ucode
-mkinitcpio
 systemd
 systemd-sysvcompat
 sudo
@@ -30,39 +31,47 @@ mdadm
 lvm2
 cryptsetup
 zram-generator
-systemd-oomd
 apparmor
 nftables
-iptables-nft
 sbctl
 bubblewrap
-squashfs-tools
-libisoburn
-mtools
 rsync
 openssh
 nano
 vim
 git
+jq
 
-# --- boot / installer ------------------------------------------------------
-archiso
+# --- build and repair tools ------------------------------------------------
+base-devel
 arch-install-scripts
-grub
-efibootmgr
-os-prober
-calamares
-calamares-branding-aio
 gparted
 parted
+pciutils
+usbutils
+lm_sensors
+hwinfo
+
+# --- installer -------------------------------------------------------------
+calamares
+efibootmgr
+grub
+os-prober
+
+# --- networking ------------------------------------------------------------
+networkmanager
+network-manager-applet
+iwd
+bluez
+bluez-utils
 
 # --- display ---------------------------------------------------------------
 wayland
 wayland-protocols
 xorg-xwayland
 plasma-meta
-kde-applications-meta
 sddm
+sddm-kcm
 hyprland
 kitty
 wofi
@@ -70,6 +79,7 @@ polkit-kde-agent
 pipewire
 pipewire-pulse
 pipewire-jack
+pipewire-alsa
 wireplumber
 mesa
 vulkan-radeon
@@ -81,13 +91,19 @@ noto-fonts-emoji
 ttf-liberation
 ttf-dejavu
 adobe-source-code-pro-fonts
+breeze-gtk
+qt6ct
 
-# --- applications (minimal, add your own) ----------------------------------
-firefox
-konsole
+# --- desktop applications --------------------------------------------------
 dolphin
-ark
+konsole
 kate
+ark
+spectacle
+gwenview
+okular
+firefox
+mpv
 
 # --- Windows compatibility -------------------------------------------------
 wine
@@ -100,24 +116,24 @@ gamemode
 mangohud
 
 # --- macOS compatibility ---------------------------------------------------
-# darling is built from source and shipped in the AIO repository.
-# Listed here so the profile documents the intent.
+# darling is built from source by scripts/build-darling.sh and shipped in the
+# AIO repository; it is not in the Arch repositories. Enable once packaged:
 # darling
-# dmg2img
-# bsdtar
+dmg2img
+libarchive
 
 # --- development -----------------------------------------------------------
-rust
-go
 python
+python-pip
 nodejs
 npm
 clang
 llvm
+rust
+go
 mingw-w64-gcc
-git-lfs
 shellcheck
 
-# --- AIO -------------------------------------------------------------------
-# aio
-# aio-compat-db
+# --- AIO itself ------------------------------------------------------------
+# The aio command and its libraries are staged into airootfs by
+# scripts/build-iso.sh from this repository, so they are not listed here.

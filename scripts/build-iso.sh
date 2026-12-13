@@ -25,6 +25,12 @@ command -v mkarchiso >/dev/null 2>&1 \
 [[ -d "${PROFILE}" ]] || die "profile directory missing: ${PROFILE}"
 [[ -f "${PROFILE}/profiledef.sh" ]] || die "not an archiso profile: ${PROFILE}"
 
+say "validating the profile"
+"${ROOT}/scripts/validate-profile.sh"
+
+say "staging the tree into the profile"
+"${ROOT}/scripts/stage-profile.sh"
+
 mkdir -p "${OUT}/work"
 
 say "building AIO ISO"

@@ -52,6 +52,14 @@ done < <(grep -rhoE '\((docs|plan|cli)/[^)]+\)' README.md docs/ plan/ 2>/dev/nul
          | tr -d '()' | sort -u)
 [[ "${missing}" -eq 0 ]] && ok_ "all referenced files exist"
 
+section "iso profile"
+if ./scripts/validate-profile.sh >/dev/null 2>&1; then
+  ok_ "iso profile valid"
+else
+  no_ "iso profile invalid"
+  ./scripts/validate-profile.sh || true
+fi
+
 section "CLI unit tests"
 if ./tests/cli-test.sh; then ok_ "cli-test"; else no_ "cli-test"; fi
 

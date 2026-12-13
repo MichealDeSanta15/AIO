@@ -18,6 +18,17 @@
 /tmp/
 *.log
 
+# Files staged into the ISO profile by scripts/stage-profile.sh.
+# They are generated from the tree above, not edited by hand.
+/iso/airootfs/usr/local/
+/iso/airootfs/etc/systemd/zram-generator.conf
+/iso/airootfs/etc/systemd/oomd.conf
+/iso/airootfs/etc/sysctl.d/90-aio.conf
+/iso/airootfs/etc/nftables.conf
+/iso/airootfs/etc/aio/
+/iso/airootfs/usr/share/aio/
+/iso/airootfs/usr/share/doc/aio/
+
 # Local state
 /.aio-state/
 *.local

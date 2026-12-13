@@ -70,11 +70,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Update Arch keyring
+        run: |
+          pacman -Sy --noconfirm archlinux-keyring
+          pacman -Syu --noconfirm
+
       - name: Install build dependencies
         run: |
-          pacman -Syu --noconfirm
           pacman -S --noconfirm --needed archiso git squashfs-tools libisoburn \
-            btrfs-progs dosfstools mtools base-devel
+            btrfs-progs dosfstools mtools base-devel reflector
+
+      - name: Point pacman at a current mirror
+        run: |
+          reflector --latest 10 --protocol https --sort rate \
+            --save /etc/pacman.d/mirrorlist
+
+      - name: Validate the profile
+        run: ./scripts/validate-profile.sh
 
       - name: Build the image
         run: ./scripts/build-iso.sh

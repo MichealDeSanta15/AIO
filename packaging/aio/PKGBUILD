@@ -1,0 +1,65 @@
+# Maintainer: Manmohit Singh <man.mohit0315@gmail.com>
+#
+# The AIO command. Installs /usr/local/bin/aio and /usr/lib/aio, plus the
+# default configuration. This package does not install Wine or Darling; those
+# are separate packages or engines, so a user can have the CLI without them.
+
+pkgname=aio
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="One system, three ecosystems: a single command for native, Windows and macOS software"
+arch=('any')
+url="https://github.com/MichealDeSanta15/AIO"
+license=('GPL-3.0-or-later')
+depends=('bash')
+optdepends=(
+  'bubblewrap: sandbox applications by default'
+  'jq: faster and more robust registry parsing'
+  'wine: run Windows applications'
+  'darling: run macOS applications'
+  'dmg2img: read .dmg images without Darling'
+  'libarchive: read .pkg archives'
+  'xar: read .pkg archives'
+  'systemd-oomd: memory pressure handling'
+  'zram-generator: compressed swap in RAM'
+)
+provides=('aio')
+backup=(
+  'etc/aio/sandbox.toml'
+  'etc/sysctl.d/90-aio.conf'
+  'etc/systemd/zram-generator.conf'
+  'etc/systemd/oomd.conf'
+  'etc/nftables.conf'
+)
+source=("${pkgname}-${pkgver}.tar.gz::https://github.com/MichealDeSanta15/AIO/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  cd "${srcdir}/AIO-${pkgver}" 2>/dev/null || cd "${srcdir}/${pkgname}-${pkgver}"
+
+  # The command
+  install -Dm755 cli/aio "${pkgdir}/usr/bin/aio"
+  install -d "${pkgdir}/usr/lib/aio"
+  install -m644 cli/lib/*.sh "${pkgdir}/usr/lib/aio/"
+
+  # Default configuration
+  install -Dm644 configs/zram-generator.conf \
+    "${pkgdir}/etc/systemd/zram-generator.conf"
+  install -Dm644 configs/oomd.conf \
+    "${pkgdir}/etc/systemd/oomd.conf"
+  install -Dm644 configs/sysctl.d/90-aio.conf \
+    "${pkgdir}/etc/sysctl.d/90-aio.conf"
+  install -Dm644 configs/nftables.conf "${pkgdir}/etc/nftables.conf"
+  install -Dm644 configs/aio/sandbox.toml "${pkgdir}/etc/aio/sandbox.toml"
+
+  # Compatibility database
+  install -Dm644 configs/aio/compat.db.json \
+    "${pkgdir}/usr/share/aio/compat.db.json"
+
+  # Documentation
+  install -Dm644 README.md "${pkgdir}/usr/share/doc/aio/README.md"
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/aio/LICENSE"
+  for doc in docs/*.md plan/*.md; do
+    install -Dm644 "${doc}" "${pkgdir}/usr/share/doc/aio/$(basename "${doc}")"
+  done
+}

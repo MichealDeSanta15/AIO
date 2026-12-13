@@ -37,7 +37,6 @@ die() {
 : "${AIO_AUDIT_FILE:=${AIO_STATE}/audit.log}"
 : "${AIO_WINE_ROOT:=${HOME}/.aio/wine}"
 : "${AIO_DARLING_ROOT:=${HOME}/.aio/darling}"
-: "${AIO_ENGINE_DIR:=${AIO_LIB}/../engines}"
 
 # --- paths ----------------------------------------------------------------
 aio_state_dir() {
