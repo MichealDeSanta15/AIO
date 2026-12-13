@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MIME types AIO handles, so the file manager and the browser offer "Install
+  with AIO" for the right files. Windows PE types are already defined by
+  shared-mime-info; the Apple ones are not, so they are declared here.
+-->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+
+  <!-- Apple disk image (.dmg). UDIF container, usually HFS+ or APFS inside. -->
+  <mime-type type="application/x-apple-diskimage">
+    <comment>Apple disk image</comment>
+    <comment xml:lang="de">Apple-Datentraegerabbild</comment>
+    <magic priority="60">
+      <match type="string" value="koly" offset="0"/>
+    </magic>
+    <glob pattern="*.dmg"/>
+    <glob pattern="*.smi"/>
+    <glob pattern="*.img"/>
+  </mime-type>
+
+  <!-- Apple flat package (.pkg). A xar archive. -->
+  <mime-type type="application/x-apple-pkg">
+    <comment>Apple installer package</comment>
+    <comment xml:lang="de">Apple-Installationspaket</comment>
+    <magic priority="60">
+      <match type="string" value="xar!" offset="0"/>
+    </magic>
+    <glob pattern="*.pkg"/>
+    <glob pattern="*.mpkg"/>
+  </mime-type>
+
+  <!-- Windows installers, in case the base database is incomplete. -->
+  <mime-type type="application/x-msi">
+    <comment>Windows installer package</comment>
+    <magic priority="50">
+      <match type="little16" value="0x4e21" offset="0"/>
+    </magic>
+    <glob pattern="*.msi"/>
+    <glob pattern="*.msp"/>
+  </mime-type>
+
+  <!-- Portable Linux application. -->
+  <mime-type type="application/x-iso9660-appimage">
+    <comment>AppImage application bundle</comment>
+    <glob pattern="*.AppImage"/>
+    <glob pattern="*.appimage"/>
+  </mime-type>
+
+</mime-info>

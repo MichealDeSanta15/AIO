@@ -59,7 +59,7 @@ plist_value() {
   fi
 
   # 2. Python, handling both XML and binary plists.
-  if have python3; then
+  if usable_python3; then
     out="$(python3 - "${plist}" "${key}" <<'PY' 2>/dev/null || true
 import plistlib, sys
 try:

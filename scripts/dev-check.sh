@@ -77,6 +77,14 @@ if ./tests/integration-test.sh; then ok_ "integration-test"; else no_ "integrati
 section "sandbox enforcement"
 if ./tests/sandbox-test.sh; then ok_ "sandbox-test"; else no_ "sandbox-test"; fi
 
+section "desktop integration"
+if ./tests/desktop-test.sh >/dev/null 2>&1; then
+  ok_ "desktop-test"
+else
+  no_ "desktop-test"
+  ./tests/desktop-test.sh || true
+fi
+
 section "build tests"
 if ./tests/build-test.sh; then ok_ "build-test"; else no_ "build-test"; fi
 

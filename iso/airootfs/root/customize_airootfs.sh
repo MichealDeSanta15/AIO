@@ -35,6 +35,17 @@ if [[ -d /usr/local/lib/aio ]]; then
   chmod 0755 /usr/local/bin/aio /usr/local/lib/aio/*.sh 2>/dev/null || true
 fi
 
+# --- desktop integration --------------------------------------------------
+# Makes double-clicking a .exe, .dmg or .pkg offer "Install with AIO".
+if [[ -f /usr/share/mime/packages/aio.xml ]]; then
+  command -v update-mime-database >/dev/null 2>&1 && \
+    update-mime-database /usr/share/mime || true
+fi
+if [[ -f /usr/share/applications/aio-install.desktop ]]; then
+  command -v update-desktop-database >/dev/null 2>&1 && \
+    update-desktop-database /usr/share/applications 2>/dev/null || true
+fi
+
 # --- live services --------------------------------------------------------
 systemctl enable sddm.service --force 2>/dev/null || true
 systemctl enable systemd-timesyncd.service --force 2>/dev/null || true

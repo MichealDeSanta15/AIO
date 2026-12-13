@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Install with AIO
+Name[de]=Mit AIO installieren
+Name[fr]=Installer avec AIO
+Comment=Install Windows, macOS or portable Linux software
+Comment[de]=Windows-, macOS- oder portable Linux-Software installieren
+Exec=aio install %f
+Icon=system-software-install
+Terminal=true
+Categories=System;PackageManager;
+MimeType=application/x-ms-dos-executable;application/x-msi;application/x-apple-diskimage;application/x-apple-pkg;application/x-iso9660-appimage;
+NoDisplay=false
+StartupNotify=false

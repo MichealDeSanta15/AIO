@@ -85,6 +85,18 @@ jobs:
       - name: Run the sandbox test suite
         run: ./tests/sandbox-test.sh
 
+  desktop-tests:
+    name: Desktop integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install an XML parser
+        run: sudo apt-get update && sudo apt-get install -y libxml2-utils
+
+      - name: Validate .desktop and MIME files
+        run: ./tests/desktop-test.sh
+
   iso-build:
     name: Build ISO
     runs-on: ubuntu-latest

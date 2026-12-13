@@ -34,7 +34,9 @@ install -d -m 0755 \
   "${STAGE}/etc/systemd" \
   "${STAGE}/etc/sysctl.d" \
   "${STAGE}/etc/aio" \
-  "${STAGE}/usr/share/aio"
+  "${STAGE}/usr/share/aio" \
+  "${STAGE}/usr/share/mime/packages" \
+  "${STAGE}/usr/share/applications"
 
 install -m 0644 "${ROOT}/configs/zram-generator.conf" \
   "${STAGE}/etc/systemd/zram-generator.conf"
@@ -48,6 +50,12 @@ install -m 0644 "${ROOT}/configs/aio/sandbox.toml" \
   "${STAGE}/etc/aio/sandbox.toml"
 install -m 0644 "${ROOT}/configs/aio/compat.db.json" \
   "${STAGE}/usr/share/aio/compat.db.json"
+
+say "staging desktop integration"
+install -m 0644 "${ROOT}/configs/mime/aio.xml" \
+  "${STAGE}/usr/share/mime/packages/aio.xml"
+install -m 0644 "${ROOT}/configs/applications/aio-install.desktop" \
+  "${STAGE}/usr/share/applications/aio-install.desktop"
 
 say "staging documentation for offline reference"
 install -d -m 0755 "${STAGE}/usr/share/doc/aio"

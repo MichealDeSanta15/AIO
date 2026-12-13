@@ -53,6 +53,25 @@ aio_state_dir() {
 # --- utilities ------------------------------------------------------------
 have() { command -v -- "$1" >/dev/null 2>&1; }
 
+# A python3 that actually runs. Windows ships a Microsoft Store alias that
+# exists on PATH and always fails, so `command -v` is not enough.
+usable_python3() {
+  if [[ -n "${AIO_PY3_USABLE+x}" ]]; then
+    [[ "${AIO_PY3_USABLE}" == "1" ]]
+    return
+  fi
+  local ver=""
+  if have python3; then
+    ver="$(python3 -c 'import sys; print(sys.version_info[0])' 2>/dev/null || true)"
+  fi
+  if [[ "${ver}" == "3" ]]; then
+    AIO_PY3_USABLE=1
+  else
+    AIO_PY3_USABLE=0
+  fi
+  [[ "${AIO_PY3_USABLE}" == "1" ]]
+}
+
 # require <cmd> <package-hint>
 require() {
   have "$1" || die "missing dependency '$1'" "install it with: aio install $2"
