@@ -33,13 +33,23 @@ say "staging the tree into the profile"
 
 mkdir -p "${OUT}/work"
 
+# mkarchiso must run as root. In a container we already are, and `sudo` may not
+# even be installed, so only escalate when necessary.
+if [[ "${EUID}" -eq 0 ]]; then
+  MKARCHISO=(mkarchiso)
+  chown -R 0:0 "${OUT}" 2>/dev/null || true
+else
+  command -v sudo >/dev/null 2>&1 \
+    || die "must run as root, or install sudo" "sudo mkarchiso needs root for mounts"
+  MKARCHISO=(sudo mkarchiso)
+fi
+
 say "building AIO ISO"
 say "  profile : ${PROFILE}"
 say "  work    : ${OUT}/work"
 say "  output  : ${OUT}"
 
-# mkarchiso wants root. Run it through sudo but keep the output owned by us.
-sudo mkarchiso -v -w "${OUT}/work" -o "${OUT}" "${PROFILE}"
+"${MKARCHISO[@]}" -v -w "${OUT}/work" -o "${OUT}" "${PROFILE}"
 
 ISO="$(find "${OUT}" -maxdepth 1 -name 'aio-*.iso' -printf '%T@ %p\n' 2>/dev/null \
        | sort -n | tail -n 1 | cut -d' ' -f2-)"

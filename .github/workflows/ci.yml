@@ -146,6 +146,15 @@ jobs:
       - name: Report the artefact
         run: ls -lh out/*.iso out/*.sha256
 
+      - name: Show the build log on failure
+        if: failure()
+        run: |
+          echo "=== last 200 lines of the build log ==="
+          find out/work -name '*.log' -type f 2>/dev/null | head -n 5 | while read -r f; do
+            echo "--- $f ---"
+            tail -n 200 "$f" || true
+          done
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

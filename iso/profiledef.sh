@@ -31,5 +31,4 @@ file_permissions=(
   ["/root"]="0:0:750"
   ["/usr/local/bin/aio"]="0:0:755"
   ["/usr/local/lib/aio"]="0:0:755"
-  ["/etc/sudoers.d"]="0:0:750"
 )
