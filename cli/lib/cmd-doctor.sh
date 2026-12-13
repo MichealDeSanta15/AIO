@@ -3,16 +3,40 @@
 # aio -- diagnostics.
 
 cmd_doctor() {
-  if [[ $# -ge 1 && "$1" != "--strict" ]]; then
-    doctor_app "$1"
+  local fix=0 strict=0 arg=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --fix)    fix=1; shift ;;
+      --strict) strict=1; shift ;;
+      -h|--help)
+        cat <<'EOF'
+aio doctor -- why does something not work?
+
+USAGE
+  aio doctor                 check the system
+  aio doctor --strict        treat missing engines as failures
+  aio doctor --fix           check, then attempt the repairs it can perform
+  aio doctor <id|name>       explain one installed application
+
+The system check reports, in order: the base system, the sandbox, memory
+handling, both compatibility engines, and the application registry.
+EOF
+        return 0
+        ;;
+      -*)       die "unknown option '$1'" "aio doctor --help" ;;
+      *)        arg="$1"; shift ;;
+    esac
+  done
+
+  if [[ -n "${arg}" ]]; then
+    doctor_app "${arg}"
   else
-    doctor_system "$@"
+    doctor_system "${fix}" "${strict}"
   fi
 }
 
 doctor_system() {
-  local strict=0
-  [[ "${1:-}" == "--strict" ]] && strict=1
+  local fix="${1:-0}" strict="${2:-0}"
 
   printf '%sAIO system check%s\n\n' "${C_BOLD}" "${C_RESET}"
 
@@ -91,13 +115,63 @@ doctor_system() {
   check "registered applications" ok "${count}"
 
   printf '\n'
+  local repairable=0
+  wine_available    || repairable=1
+  darling_available || repairable=1
+  have bwrap        || repairable=1
+
   if [[ "${failures}" -eq 0 ]]; then
     ok "No blocking problems found."
     [[ "${strict}" -eq 0 ]] && hint "Run 'aio doctor --strict' to treat missing engines as failures."
-    return 0
+  else
+    err "${failures} problem(s) found. See messages above."
   fi
-  err "${failures} problem(s) found. See messages above."
-  return 1
+
+  if [[ "${fix}" -eq 1 ]]; then
+    printf '\n'
+    if [[ "${repairable}" -eq 1 ]]; then
+      step "Attempting repairs"
+      repair_missing
+    else
+      ok "Everything doctor can repair is already in place."
+    fi
+  elif [[ "${repairable}" -eq 1 ]]; then
+    printf '\n'
+    hint "Run 'aio doctor --fix' to attempt the obvious repairs."
+  fi
+
+  [[ "${failures}" -eq 0 ]]
+}
+
+# Offer the remedies doctor can actually perform.
+repair_missing() {
+  local prep="${AIO_ROOT}/../scripts/prepare-engines.sh"
+  local did=0
+
+  if ! have bwrap; then
+    info "  bubblewrap is not installed, so applications run unsandboxed."
+    info "  Fix: sudo pacman -S bubblewrap"
+    did=1
+  fi
+
+  if ! wine_available; then
+    info "  The Windows engine is not installed."
+    info "  Fix: sudo pacman -S wine wine-mono wine-gecko && aio doctor --fix"
+    did=1
+  elif [[ -x "${prep}" ]]; then
+    info "  Preparing the Windows engine (baseline environment, DXVK, VKD3D)."
+    "${prep}" wine && did=1
+  fi
+
+  if ! darling_available; then
+    info "  The macOS engine is not installed."
+    info "  Fix: ./scripts/prepare-darling.sh   (builds from source, takes a while)"
+    did=1
+  fi
+
+  if [[ "${did}" -eq 0 ]]; then
+    ok "  Nothing to repair automatically."
+  fi
 }
 
 doctor_app() {

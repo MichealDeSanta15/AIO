@@ -62,6 +62,7 @@ RUN
   aio apps                    list everything installed, tagged by source
   aio search <query>          search across all sources
   aio doctor [id]             explain why something does or does not run
+  aio doctor --fix            check the system and repair what it can
   aio compat [query]          what is known to work, and how well
 
 BUILD

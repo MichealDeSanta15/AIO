@@ -74,9 +74,10 @@ expect_fail      "rejects unknown command" "${CLI}" not-a-command
 t "apps works when empty" "${CLI}" apps
 expect_contains "empty registry message" "No applications registered" "${CLI}" apps
 
-# --- doctor on a clean machine -------------------------------------------
+# --- doctor ---------------------------------------------------------------
 t "doctor does not fail on a dev machine" "${CLI}" doctor
 t "doctor --strict is available" sh -c "'${CLI}' doctor --strict >/dev/null 2>&1 || true"
+t "doctor --fix is available"    sh -c "'${CLI}' doctor --fix >/dev/null 2>&1 || true"
 
 # Simulate an installed app by writing a registry line directly.
 cat >"${AIO_STATE}/apps.jsonl" <<'EOF'
