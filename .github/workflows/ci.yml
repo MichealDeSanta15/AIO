@@ -100,6 +100,20 @@ jobs:
       - name: Validate .desktop and MIME files
         run: ./tests/desktop-test.sh
 
+  registry-tests:
+    name: Registry (both parsers)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: With jq
+        run: ./tests/registry-test.sh
+
+      - name: Without jq
+        run: |
+          sudo apt-get remove -y jq || true
+          ./tests/registry-test.sh
+
   iso-build:
     name: Build ISO
     runs-on: ubuntu-latest

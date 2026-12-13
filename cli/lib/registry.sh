@@ -27,15 +27,21 @@ registry_touch() {
 # Field extraction without jq: works because our writer emits a stable order.
 # The sed path also has to undo JSON escaping, which matters because Windows
 # paths are full of backslashes.
+#
+# Always returns 0 with possibly-empty output: one corrupt registry line must
+# not abort every command. jq exits non-zero on malformed JSON, and a failed
+# assignment from a command substitution would take the whole process down.
 _json_field() {
-  local line="$1" key="$2"
+  local line="$1" key="$2" out=""
   if have jq; then
-    printf '%s' "${line}" | jq -r --arg k "${key}" '.[$k] // empty' 2>/dev/null
+    out="$(printf '%s' "${line}" | jq -r --arg k "${key}" '.[$k] // empty' 2>/dev/null || true)"
   else
-    printf '%s' "${line}" \
+    out="$(printf '%s' "${line}" \
       | sed -n "s/.*\"${key}\":\"\([^\"]*\)\".*/\1/p" \
-      | sed -e 's/\\\\/\x01/g' -e 's/\\"/"/g' -e 's/\x01/\\/g'
+      | sed -e 's/\\\\/\x01/g' -e 's/\\"/"/g' -e 's/\x01/\\/g' 2>/dev/null || true)"
   fi
+  printf '%s' "${out}"
+  return 0
 }
 
 # registry_json <id> <name> <source> <exec> <prefix> <icon> <version> <sandbox>

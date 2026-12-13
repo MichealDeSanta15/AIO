@@ -85,6 +85,9 @@ if ./tests/integration-test.sh; then ok_ "integration-test"; else no_ "integrati
 section "sandbox enforcement"
 if ./tests/sandbox-test.sh; then ok_ "sandbox-test"; else no_ "sandbox-test"; fi
 
+section "registry"
+if ./tests/registry-test.sh; then ok_ "registry-test"; else no_ "registry-test"; fi
+
 section "desktop integration"
 if ./tests/desktop-test.sh >/dev/null 2>&1; then
   ok_ "desktop-test"
