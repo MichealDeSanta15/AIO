@@ -1,0 +1,46 @@
+# AIO — ignore rules
+
+# Build artefacts
+/out/
+/iso/aiorepo/
+*.iso
+*.iso.sha512
+*.iso.sig
+*.squashfs
+*.img
+*.raw
+*.vdi
+*.qcow2
+
+# Work / cache
+/work/
+/cache/
+/tmp/
+*.log
+
+# Local state
+/.aio-state/
+*.local
+.env
+.envrc
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python / node (tooling only)
+__pycache__/
+*.pyc
+node_modules/
+
+# Keys — NEVER commit
+*.key
+*.pem
+*.p12
+/keys/
+/secrets/

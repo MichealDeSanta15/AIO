@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'plan/**'
+      - '**.md'
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Shell lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: Shellcheck the CLI
+        run: shellcheck -x cli/aio cli/lib/*.sh scripts/*.sh tests/*.sh
+
+      - name: Check executable bits
+        run: |
+          fail=0
+          for f in cli/aio scripts/*.sh tests/*.sh iso/airootfs/root/customize_airootfs.sh; do
+            if [ ! -x "$f" ]; then
+              echo "not executable: $f"
+              fail=1
+            fi
+          done
+          exit $fail
+
+  cli-tests:
+    name: CLI tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the test suite
+        run: ./tests/cli-test.sh
+
+  cli-tests-no-jq:
+    name: CLI tests (no jq, fallback parser)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Remove jq to exercise the fallback parser
+        run: sudo apt-get remove -y jq || true
+
+      - name: Run the test suite
+        run: ./tests/cli-test.sh
+
+  iso-build:
+    name: Build ISO
+    runs-on: ubuntu-latest
+    needs: [lint]
+    if: github.event_name != 'pull_request'
+    container:
+      image: archlinux:latest
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm --needed archiso git squashfs-tools libisoburn \
+            btrfs-progs dosfstools mtools base-devel
+
+      - name: Build the image
+        run: ./scripts/build-iso.sh
+
+      - name: Report the artefact
+        run: ls -lh out/*.iso out/*.sha256
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aio-iso
+          path: |
+            out/aio-*.iso
+            out/aio-*.sha256
+          retention-days: 7
+          if-no-files-found: warn
+
+  docs-check:
+    name: Docs links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify every referenced doc exists
+        run: |
+          fail=0
+          while IFS= read -r path; do
+            [ -f "$path" ] || { echo "missing: $path"; fail=1; }
+          done < <(grep -rhoE '\(docs/[^)]+\)|\(plan/[^)]+\)' README.md docs/ plan/ \
+                   | tr -d '()' | sort -u)
+          exit $fail

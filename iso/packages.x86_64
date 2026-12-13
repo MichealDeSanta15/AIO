@@ -1,0 +1,123 @@
+#
+# Packages included in the AIO live environment and installer.
+#
+# Keep this list deliberate. Every package here is memory, boot time and
+# maintenance burden. Additions need a reason in the commit message.
+#
+
+# --- base system -----------------------------------------------------------
+base
+base-devel
+linux
+linux-firmware
+linux-headers
+amd-ucode
+intel-ucode
+mkinitcpio
+systemd
+systemd-sysvcompat
+sudo
+doas
+pacman
+pacman-contrib
+reflector
+btrfs-progs
+dosfstools
+e2fsprogs
+ntfs-3g
+exfatprogs
+mdadm
+lvm2
+cryptsetup
+zram-generator
+systemd-oomd
+apparmor
+nftables
+iptables-nft
+sbctl
+bubblewrap
+squashfs-tools
+libisoburn
+mtools
+rsync
+openssh
+nano
+vim
+git
+
+# --- boot / installer ------------------------------------------------------
+archiso
+arch-install-scripts
+grub
+efibootmgr
+os-prober
+calamares
+calamares-branding-aio
+gparted
+parted
+
+# --- display ---------------------------------------------------------------
+wayland
+wayland-protocols
+xorg-xwayland
+plasma-meta
+kde-applications-meta
+sddm
+hyprland
+kitty
+wofi
+polkit-kde-agent
+pipewire
+pipewire-pulse
+pipewire-jack
+wireplumber
+mesa
+vulkan-radeon
+vulkan-intel
+nvidia-utils
+libva-mesa-driver
+noto-fonts
+noto-fonts-emoji
+ttf-liberation
+ttf-dejavu
+adobe-source-code-pro-fonts
+
+# --- applications (minimal, add your own) ----------------------------------
+firefox
+konsole
+dolphin
+ark
+kate
+
+# --- Windows compatibility -------------------------------------------------
+wine
+wine-mono
+wine-gecko
+winetricks
+dxvk
+vkd3d
+gamemode
+mangohud
+
+# --- macOS compatibility ---------------------------------------------------
+# darling is built from source and shipped in the AIO repository.
+# Listed here so the profile documents the intent.
+# darling
+# dmg2img
+# bsdtar
+
+# --- development -----------------------------------------------------------
+rust
+go
+python
+nodejs
+npm
+clang
+llvm
+mingw-w64-gcc
+git-lfs
+shellcheck
+
+# --- AIO -------------------------------------------------------------------
+# aio
+# aio-compat-db

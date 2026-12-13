@@ -1,0 +1,76 @@
+{
+  "_comment": "AIO compatibility database. Consumed by `aio doctor` and `aio search`. Ratings: platinum (indistinguishable), gold (fully usable), silver (usable with quirks), bronze (runs, limited), broken (does not run).",
+  "_schema": "app, source, rating, notes, fixes (optional array of aio invocations)",
+  "entries": [
+    {
+      "app": "Notepad++",
+      "source": "wine",
+      "rating": "platinum",
+      "notes": "Installs and runs unmodified.",
+      "fixes": []
+    },
+    {
+      "app": "7-Zip",
+      "source": "wine",
+      "rating": "platinum",
+      "notes": "Shell integration is unavailable; the GUI works fully.",
+      "fixes": []
+    },
+    {
+      "app": "Steam (Windows client)",
+      "source": "wine",
+      "rating": "gold",
+      "notes": "Requires the Windows build via Wine; the native Linux client is preferable.",
+      "fixes": ["aio sandbox steam --allow network"]
+    },
+    {
+      "app": "Microsoft Office 2016",
+      "source": "wine",
+      "rating": "silver",
+      "notes": "Word, Excel and PowerPoint work. Outlook is unreliable.",
+      "fixes": []
+    },
+    {
+      "app": "Adobe Photoshop CC",
+      "source": "wine",
+      "rating": "bronze",
+      "notes": "Installs with effort; GPU acceleration must be disabled.",
+      "fixes": ["aio run photoshop -- --disable-gpu"]
+    },
+    {
+      "app": "VLC (macOS build)",
+      "source": "darling",
+      "rating": "gold",
+      "notes": "Runs under Darling, including Wayland output.",
+      "fixes": []
+    },
+    {
+      "app": "TextEdit",
+      "source": "darling",
+      "rating": "gold",
+      "notes": "Basic editing works. Advanced rich text is limited.",
+      "fixes": []
+    },
+    {
+      "app": "Xcode",
+      "source": "darling",
+      "rating": "bronze",
+      "notes": "Launches and shows the welcome window. Building is not usable yet.",
+      "fixes": []
+    },
+    {
+      "app": "Valorant",
+      "source": "wine",
+      "rating": "broken",
+      "notes": "Kernel-level anti-cheat requires a Windows kernel driver.",
+      "fixes": []
+    },
+    {
+      "app": "Fortnite",
+      "source": "wine",
+      "rating": "broken",
+      "notes": "Easy Anti-Cheat runs as a Windows driver. Out of scope by design.",
+      "fixes": []
+    }
+  ]
+}

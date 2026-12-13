@@ -1,0 +1,7 @@
+# ShellCheck configuration for AIO.
+#
+# The CLI sources files through a computed path (AIO_LIB), which ShellCheck
+# cannot resolve statically. That indirection is intentional: it lets the same
+# tree run from a checkout and from an installed system.
+external-sources=true
+disable=SC1091

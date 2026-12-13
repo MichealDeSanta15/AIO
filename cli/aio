@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# aio -- the AIO operating system command.
+# One command surface for native, Windows and macOS software.
+#
+# Licence: GPL-3.0-or-later
+
+set -o errexit
+set -o nounset
+set -o pipefail
+
+AIO_VERSION="0.1.0"
+AIO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
+if [[ -d "${AIO_ROOT}/lib" ]]; then
+  # Running from a source checkout.
+  AIO_LIB="${AIO_ROOT}/lib"
+elif [[ -d /usr/lib/aio ]]; then
+  # Running from an installed system.
+  AIO_LIB=/usr/lib/aio
+else
+  echo "aio: cannot locate lib directory" >&2
+  exit 1
+fi
+
+# shellcheck source=lib/common.sh
+source "${AIO_LIB}/common.sh"
+# shellcheck source=lib/registry.sh
+source "${AIO_LIB}/registry.sh"
+# shellcheck source=lib/engines.sh
+source "${AIO_LIB}/engines.sh"
+# shellcheck source=lib/cmd-install.sh
+source "${AIO_LIB}/cmd-install.sh"
+# shellcheck source=lib/cmd-run.sh
+source "${AIO_LIB}/cmd-run.sh"
+# shellcheck source=lib/cmd-doctor.sh
+source "${AIO_LIB}/cmd-doctor.sh"
+# shellcheck source=lib/cmd-security.sh
+source "${AIO_LIB}/cmd-security.sh"
+# shellcheck source=lib/cmd-system.sh
+source "${AIO_LIB}/cmd-system.sh"
+
+usage() {
+  cat <<'EOF'
+aio -- one system, three ecosystems
+
+USAGE
+  aio <command> [arguments]
+
+INSTALL
+  aio install <pkg|file>      install from repos, .exe, .dmg, .pkg, .AppImage
+  aio remove <id>             remove an installed application
+  aio update                  update the whole system atomically
+
+RUN
+  aio run <id|file>           launch an application
+  aio apps                    list everything installed, tagged by source
+  aio search <query>          search across all sources
+  aio doctor [id]             explain why something does or does not run
+
+SECURITY
+  aio sandbox <id> [opts]     inspect or change an application's jail
+  aio perms <id>              show the plain-language permissions page
+  aio audit [id]              show the audit log
+
+SYSTEM
+  aio memory                  live memory report, per app
+  aio snapshot [label]        take a btrfs snapshot
+  aio rollback [label]        return to a snapshot
+  aio dev <on|off|status>     toggle developer mode
+  aio session <full|lite>     switch desktop session
+  aio info                    system summary
+  aio version
+
+CONVENTIONS
+  Every application, whatever its origin, appears in one registry and one list.
+  Sources are tagged NATIVE, WINE or DARLING.
+
+Run 'aio doctor' with no argument to check that every engine is healthy.
+EOF
+}
+
+main() {
+  local cmd="${1:-}"
+  [[ $# -gt 0 ]] && shift || true
+
+  case "${cmd}" in
+    install)   cmd_install "$@" ;;
+    remove)    cmd_remove "$@" ;;
+    update)    cmd_update "$@" ;;
+    run)       cmd_run "$@" ;;
+    apps|list) cmd_apps "$@" ;;
+    search)    cmd_search "$@" ;;
+    doctor)    cmd_doctor "$@" ;;
+    sandbox)   cmd_sandbox "$@" ;;
+    perms)     cmd_perms "$@" ;;
+    audit)     cmd_audit "$@" ;;
+    memory)    cmd_memory "$@" ;;
+    snapshot)  cmd_snapshot "$@" ;;
+    rollback)  cmd_rollback "$@" ;;
+    dev)       cmd_dev "$@" ;;
+    session)   cmd_session "$@" ;;
+    info)      cmd_info "$@" ;;
+    version|-v|--version) echo "aio ${AIO_VERSION}" ;;
+    help|-h|--help|"") usage ;;
+    *)
+      die "unknown command '${cmd}'" "run 'aio help'"
+      ;;
+  esac
+}
+
+main "$@"

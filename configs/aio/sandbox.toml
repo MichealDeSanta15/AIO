@@ -1,0 +1,25 @@
+#
+# Default sandbox capabilities for applications launched by aio.
+#
+# "1" = allowed, "0" = denied. The `aio sandbox` command edits a per-app copy.
+# Anything not listed here is denied.
+#
+
+[default]
+network     = 0   # granted per session, on request
+home        = 0   # invisible; use security-scoped file grants instead
+camera      = 0
+microphone  = 0
+screen      = 0
+input       = 0   # never grantable outside developer mode
+usb         = 0   # granted per device, per session
+gpu         = 1   # needed by every graphical app
+audio       = 1
+clipboard   = 1
+
+[instructions]
+# To allow network for one app:
+#   aio sandbox <id> --allow network
+#
+# To disable the sandbox entirely (logged, discouraged):
+#   aio sandbox <id> --off
