@@ -51,7 +51,14 @@ aio_state_dir() {
 }
 
 # --- utilities ------------------------------------------------------------
-have() { command -v -- "$1" >/dev/null 2>&1; }
+have() {
+  # AIO_NO_JQ forces the fallback parser, for testing and for anyone who wants
+  # the minimal path. Everything that needs jq checks through here.
+  if [[ "${1}" == "jq" && "${AIO_NO_JQ:-0}" == "1" ]]; then
+    return 1
+  fi
+  command -v -- "$1" >/dev/null 2>&1
+}
 
 # A python3 that actually runs. Windows ships a Microsoft Store alias that
 # exists on PATH and always fails, so `command -v` is not enough.

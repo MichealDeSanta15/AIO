@@ -49,12 +49,18 @@ say "  profile : ${PROFILE}"
 say "  work    : ${OUT}/work"
 say "  output  : ${OUT}"
 
-"${MKARCHISO[@]}" -v -w "${OUT}/work" -o "${OUT}" "${PROFILE}"
+# Let the artefact check below produce the error message, so a failure always
+# points at the log rather than at an opaque exit code.
+"${MKARCHISO[@]}" -v -w "${OUT}/work" -o "${OUT}" "${PROFILE}" 2>&1 \
+  | tee "${OUT}/build.log" || true
 
+# The pipeline above hides mkarchiso's exit status under pipefail, so check the
+# artefact instead of the exit code.
 ISO="$(find "${OUT}" -maxdepth 1 -name 'aio-*.iso' -printf '%T@ %p\n' 2>/dev/null \
        | sort -n | tail -n 1 | cut -d' ' -f2-)"
 
-[[ -n "${ISO}" ]] || die "build finished but no ISO was produced"
+[[ -n "${ISO}" ]] || die "build finished but no ISO was produced" \
+  "see ${OUT}/build.log for the reason"
 
 say "hashing"
 ( cd -- "$(dirname -- "${ISO}")" && sha256sum "$(basename -- "${ISO}")" >"$(basename -- "${ISO}").sha256" )

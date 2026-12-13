@@ -98,7 +98,10 @@ if [[ ${#missing[@]} -gt 0 ]]; then
 fi
 
 # Build-only dependencies (needed for the ISO, not for editing).
-BUILD_DEPS=(archiso squashfs-tools libisoburn btrfs-progs dosfstools mtools)
+BUILD_DEPS=(
+  archiso squashfs-tools libisoburn btrfs-progs dosfstools mtools
+  syslinux systemd grub efibootmgr zstd
+)
 
 say "the following packages are required to build the ISO:"
 printf '    %s\n' "${BUILD_DEPS[@]}"

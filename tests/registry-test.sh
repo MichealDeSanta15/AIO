@@ -67,27 +67,15 @@ else
 fi
 
 # --- the two parsers must agree -------------------------------------------
-# Run the same query with and without jq on PATH and compare the launch target.
+# AIO_NO_JQ forces the fallback path. Stripping jq from PATH is not a reliable
+# way to do this, because on most distributions jq shares /usr/bin with sed,
+# grep and awk.
 REAL_JQ=""
 if command -v jq >/dev/null 2>&1; then REAL_JQ="$(command -v jq)"; fi
 
-with_jq() {
-  PATH="/usr/bin:/bin:$(dirname "${REAL_JQ}")" "${CLI}" doctor "${ID}" 2>/dev/null
-}
-without_jq() {
-  local stripped=""
-  local dir
-  IFS=':' read -r -a parts <<<"${PATH}"
-  for dir in "${parts[@]}"; do
-    [[ -x "${dir}/jq" ]] && continue
-    stripped+="${dir}:"
-  done
-  PATH="${stripped}" "${CLI}" doctor "${ID}" 2>/dev/null
-}
-
 if [[ -n "${REAL_JQ}" ]]; then
-  a="$(with_jq)"
-  b="$(without_jq)"
+  a="$("${CLI}" doctor "${ID}" 2>/dev/null)"
+  b="$(AIO_NO_JQ=1 "${CLI}" doctor "${ID}" 2>/dev/null)"
   if [[ -n "${a}" && "${a}" == "${b}" ]]; then
     ok_ "jq and fallback parsers agree"
   else
@@ -95,6 +83,15 @@ if [[ -n "${REAL_JQ}" ]]; then
     printf '        with jq: %s\n' "${a}"
     printf '        without: %s\n' "${b}"
   fi
+
+  # And the fallback must resolve the same awkward values on its own.
+  for query in "my-app" "myapp" "My App"; do
+    if AIO_NO_JQ=1 "${CLI}" doctor "${query}" >/dev/null 2>&1; then
+      ok_ "fallback parser resolves '${query}'"
+    else
+      no_ "fallback parser resolves '${query}'"
+    fi
+  done
 else
   printf '  skip  jq not installed, cannot compare parsers\n'
 fi

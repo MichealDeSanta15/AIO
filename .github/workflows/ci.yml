@@ -132,8 +132,14 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          pacman -S --noconfirm --needed archiso git squashfs-tools libisoburn \
-            btrfs-progs dosfstools mtools base-devel reflector
+          # mkarchiso needs more than archiso itself: syslinux supplies the BIOS
+          # bootloader, systemd supplies systemd-boot for UEFI, and the rest are
+          # for the image filesystem and the ISO container.
+          pacman -S --noconfirm --needed \
+            archiso git reflector base-devel \
+            squashfs-tools libisoburn btrfs-progs dosfstools mtools \
+            syslinux systemd grub efibootmgr \
+            openssl jq zstd
 
       - name: Enable multilib
         run: |
@@ -163,10 +169,12 @@ jobs:
       - name: Show the build log on failure
         if: failure()
         run: |
-          echo "=== last 200 lines of the build log ==="
+          echo "=== out/build.log (tail) ==="
+          tail -n 200 out/build.log 2>/dev/null || echo "no build log found"
+          echo "=== work logs ==="
           find out/work -name '*.log' -type f 2>/dev/null | head -n 5 | while read -r f; do
             echo "--- $f ---"
-            tail -n 200 "$f" || true
+            tail -n 100 "$f" || true
           done
 
       - uses: actions/upload-artifact@v4
