@@ -53,11 +53,13 @@ usbutils
 lm_sensors
 hwinfo
 
-# --- installer -------------------------------------------------------------
-# Calamares is not in the Arch repositories. It comes from the AIO package
-# repository once packaging/generate.sh has built it, so it is not listed here
-# until that repository is published; otherwise the image cannot be built.
-# calamares
+# --- boot and installer ----------------------------------------------------
+# mkarchiso requires syslinux in the image's own package list, not just on the
+# build host: it copies the boot loader files into the ISO from these packages.
+syslinux
+memtest86+
+memtest86+-efi
+edk2-shell
 efibootmgr
 grub
 os-prober

@@ -28,7 +28,7 @@ fi
 
 # Establish whether the API is reachable at all, so an offline run is a skip
 # rather than a wall of false failures.
-if ! curl -fsS --max-time 10 "${API}?name=bash" 2>/dev/null \
+if ! curl -fsS --max-time 10 -G --data-urlencode "name=bash" "${API}" 2>/dev/null \
      | jq -e '.results | length > 0' >/dev/null 2>&1; then
   printf 'skip: the Arch package API is unreachable\n'
   exit 0
@@ -41,7 +41,9 @@ printf 'checking package names against the Arch repositories\n\n'
 while IFS= read -r pkg; do
   [[ -z "${pkg}" || "${pkg}" == \#* ]] && continue
   checked=$((checked + 1))
-  if curl -fsS --max-time 10 "${API}?name=${pkg}" 2>/dev/null \
+  # --data-urlencode is required: a package name may contain '+', which means
+  # a space in a query string unless it is encoded.
+  if curl -fsS --max-time 10 -G --data-urlencode "name=${pkg}" "${API}" 2>/dev/null \
        | jq -e '.results | length > 0' >/dev/null 2>&1; then
     continue
   fi

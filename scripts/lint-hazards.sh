@@ -82,7 +82,7 @@ check_workflows() {
     while IFS= read -r line; do
       n=$((n + 1))
       if [[ -z "${indent}" ]]; then
-        if printf '%s' "${line}" | grep -qE '^[[:space:]]*(run|script):[[:space:]]*\|'; then
+        if grep -qE '^[[:space:]]*(run|script):[[:space:]]*\|' <<<"${line}"; then
           indent="$(( $(printf '%s' "${line}" | sed 's/[^ ].*//' | wc -c) - 1 + 2 ))"
         fi
         continue
@@ -94,7 +94,7 @@ check_workflows() {
       lead="$(( $(printf '%s' "${line}" | sed 's/[^ ].*//' | wc -c) - 1 ))"
       if [[ "${lead}" -lt "${indent}" ]]; then
         # Dedented: the block ended. If the line looks like shell, it is a bug.
-        if [[ "${indent}" -gt 0 ]] && printf '%s' "${line}" | grep -qE '^[A-Za-z"$\{\[#]'; then
+        if [[ "${indent}" -gt 0 ]] && grep -qE '^[A-Za-z"$\{\[#]' <<<"${line}"; then
           fail "unindented command after a run block in ${wf}:${n} (ends the YAML block scalar)"
         fi
         indent=""

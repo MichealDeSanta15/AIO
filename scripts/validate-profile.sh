@@ -43,6 +43,33 @@ if [[ -d "${PROFILE}/efiboot/loader/entries" ]]; then
   [[ "${n}" -gt 0 ]] || bad "no boot entries defined"
 fi
 
+say "boot loaders"
+# The profile declares bootmodes; each one needs its directory and its package.
+if grep -q "bios.syslinux" "${PROFILE}/profiledef.sh"; then
+  if [[ -d "${PROFILE}/syslinux" ]]; then ok "syslinux/"; else bad "missing syslinux/ (required by bootmodes)"; fi
+  if [[ -f "${PROFILE}/syslinux/syslinux.cfg" ]]; then ok "syslinux.cfg"; else bad "missing syslinux/syslinux.cfg"; fi
+  if grep -qx 'syslinux' "${PROFILE}/packages.x86_64"; then
+    ok "syslinux package listed"
+  else
+    bad "syslinux must be in packages.x86_64"
+  fi
+fi
+if grep -q "uefi.systemd-boot" "${PROFILE}/profiledef.sh"; then
+  if [[ -d "${PROFILE}/efiboot" ]]; then ok "efiboot/"; else bad "missing efiboot/"; fi
+  if grep -qx 'systemd' "${PROFILE}/packages.x86_64"; then
+    ok "systemd package listed"
+  else
+    bad "systemd must be in packages.x86_64"
+  fi
+fi
+
+# Deprecated boot mode names produce a warning today and an error eventually.
+if grep -qE "(bios\.syslinux\.(mbr|eltorito)|uefi-x64\.systemd-boot)" "${PROFILE}/profiledef.sh"; then
+  bad "profiledef.sh uses deprecated boot mode names"
+else
+  ok "boot mode names are current"
+fi
+
 say "shell scripts are runnable"
 while IFS= read -r s; do
   if [[ -x "${s}" ]]; then ok "$(realpath --relative-to="${ROOT}" "${s}")"
