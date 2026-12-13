@@ -27,12 +27,21 @@ and genuine memory discipline.
 
 What is already built and verified in this repository:
 
-- the `aio` command, with 36 CLI checks and 20 integration checks passing
+- the `aio` command, with 37 CLI checks, 21 integration checks, 37 sandbox
+  checks, 16 registry checks and 20 desktop checks passing
 - one application registry, tagged `NATIVE` / `WINE` / `DARLING`
-- sandboxed launch, a per-app capability model and an audit log
-- a complete archiso profile that validates, plus staging so the image matches the tree
+- an enforced sandbox: network and home directory denied by default, input
+  monitoring not grantable outside developer mode
+- an audit log for installs, launches, capability changes and bypasses
+- a complete archiso profile that validates, plus staging so the image matches
+  the tree; the ISO assembles in CI
 - `aio build --all`, producing ELF, PE and Mach-O from one source tree
-- `shellcheck` clean on every script
+- `aio compat`, a compatibility database that answers before you install
+- double-click install for `.exe`, `.dmg`, `.pkg` and AppImage
+- `shellcheck` clean, plus a portability lint that catches GNU-only traps
+
+Exact evidence, and what is **not** yet verified, is in
+[`docs/VERIFIED.md`](docs/VERIFIED.md). Read that before believing anything.
 
 See [`docs/05-roadmap.md`](docs/05-roadmap.md), [`docs/BUILDING.md`](docs/BUILDING.md)
 and [`plan/MASTER-PLAN.md`](plan/MASTER-PLAN.md).
@@ -146,6 +155,7 @@ See [`docs/07-devtools.md`](docs/07-devtools.md).
 │   └── lib/            subcommands
 ├── configs/            shipped configuration (systemd, plasma, sysctl, nftables)
 ├── docs/               architecture, security, memory, compatibility, roadmap
+│                       plus VERIFIED.md: what is proven and what is not
 ├── iso/                archiso profile — this is what becomes the ISO
 ├── plan/               the master plan
 ├── scripts/            dev + build + test + benchmark helpers

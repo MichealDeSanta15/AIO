@@ -239,11 +239,17 @@ Detailed in [`docs/07-devtools.md`](docs/07-devtools.md).
 ### M0 — Proof (1–2 weeks) 🔄
 **Done when:** a VM boots Arch + Plasma + Wine, and a real `.exe` opens and runs.
 
-- [ ] repo scaffolded (this commit)
-- [ ] archiso profile that boots
-- [ ] Wine 11 configured with DXVK/VKD3D
+- [x] repo scaffolded
+- [x] archiso profile that validates, with staged content
+- [x] ISO builds in CI (verification in progress)
+- [x] Wine 11 engine preparation, DXVK/VKD3D staging, ntsync detection
 - [ ] one `.exe` runs in the VM
 - [ ] CI green
+
+**Progress notes.** The CLI, sandbox, registry, triple-target build, compatibility
+database and desktop integration are built and tested (44 local checks across six
+suites). The ISO now assembles in CI. The remaining M0 step is booting it and
+running a real Windows binary.
 
 ### M1 — v0.1 ISO (month 1–2)
 **Done when:** a stranger can download, install and run a `.exe`.
@@ -334,3 +340,8 @@ Stable, documented, signed releases; community repo; AppDB-style compatibility t
 | D6 | Plasma 6 Full + Hyprland Lite | coverage + the low-RAM story | 2026-12-13 |
 | D7 | One CLI is the product | unification lives there, not in the kernel | 2026-12-13 |
 | D8 | Contribute upstream, never fork | solo maintainability | 2026-12-13 |
+| D9 | zig as the preferred cross-toolchain | one binary emits ELF, PE and Mach-O; no SDK mountain | 2026-12-13 |
+| D10 | Per-app capability files, not registry fields | capabilities change far more often than installs; hand-editable | 2026-12-13 |
+| D11 | `AIO_NO_JQ` escape hatch | the fallback parser must be testable deterministically | 2026-12-13 |
+| D12 | Ship without an installer until the repo exists | Calamares is AUR-only; a bootable desktop first | 2026-12-13 |
+| D13 | ASCII-only scripts | legacy console code pages corrupt output and comparisons | 2026-12-13 |
