@@ -33,7 +33,7 @@ actual security property you want. Public attestation can come later.
 | Old model | AIO model |
 |---|---|
 | `root` account with a password | `root` login disabled entirely |
-| `sudo` grants all capabilities | `doas` for the human, scoped commands |
+| `sudo` grants all capabilities | `opendoas` for the human, scoped commands |
 | services run as root | services run with a minimal capability set (`AmbientCapabilities=` + `CapabilityBoundingSet=`) |
 | privilege escalation is a shell | privilege escalation is a polkit prompt with a reason string |
 
