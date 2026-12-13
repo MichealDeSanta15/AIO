@@ -69,6 +69,41 @@ while IFS= read -r hit; do
 done < <(git ls-files -s 2>/dev/null \
          | awk '$1 != "100755" && ($4 ~ /\.sh$/ || $4 == "cli/aio") {print $4}' || true)
 
+# 6. Workflow YAML with a `run: |` block containing unindented lines.
+#    A single line at column 0 ends the block scalar, and GitHub then rejects
+#    the whole workflow: the run shows as failed with no jobs at all, and the
+#    error is not visible from the API. This check catches that exact mistake.
+check_workflows() {
+  local wf indent line n=0
+  for wf in .github/workflows/*.yml .github/workflows/*.yaml; do
+    [[ -f "${wf}" ]] || continue
+    n=0
+    indent=""
+    while IFS= read -r line; do
+      n=$((n + 1))
+      if [[ -z "${indent}" ]]; then
+        if printf '%s' "${line}" | grep -qE '^[[:space:]]*(run|script):[[:space:]]*\|'; then
+          indent="$(( $(printf '%s' "${line}" | sed 's/[^ ].*//' | wc -c) - 1 + 2 ))"
+        fi
+        continue
+      fi
+      # A blank line does not end a block scalar; anything else must be
+      # indented at least as far as the block.
+      if [[ -z "${line}" ]]; then continue; fi
+      local lead
+      lead="$(( $(printf '%s' "${line}" | sed 's/[^ ].*//' | wc -c) - 1 ))"
+      if [[ "${lead}" -lt "${indent}" ]]; then
+        # Dedented: the block ended. If the line looks like shell, it is a bug.
+        if [[ "${indent}" -gt 0 ]] && printf '%s' "${line}" | grep -qE '^[A-Za-z"$\{\[#]'; then
+          fail "unindented command after a run block in ${wf}:${n} (ends the YAML block scalar)"
+        fi
+        indent=""
+      fi
+    done <"${wf}"
+  done
+}
+check_workflows
+
 printf '\n'
 if [[ "${problems}" -eq 0 ]]; then
   printf 'no hazards found (%d files checked)\n' "${#FILES[@]}"

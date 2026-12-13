@@ -193,6 +193,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           title="ISO build failed: ${GITHUB_SHA::8}"
+          body_file="$(mktemp)"
+          {
+            echo "Automated report from the ISO build job."
+            echo
+            echo "Commit: ${GITHUB_SHA}"
+            echo "Run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo
+            echo '```'
+            tail -n 300 out/build.log 2>/dev/null || echo "no log captured"
+            echo '```'
+          } >"${body_file}"
+
           existing="$(curl -sS -H "Authorization: Bearer ${GH_TOKEN}" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/issues?state=open&per_page=100" \
             | jq -r --arg t "${title}" '.[]? | select(.title == $t) | .number' | head -n 1)"
@@ -200,21 +212,12 @@ jobs:
             echo "issue #${existing} already records this failure"
             exit 0
           fi
-          log="$(tail -n 300 out/build.log 2>/dev/null | sed 's/```/~~~ /g' || echo 'no log captured')"
-          payload="$(jq -n \
-            --arg t "${title}" \
-            --arg b "Automated report from the ISO build job.
 
-Commit: ${GITHUB_SHA}
-Run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
-
-\`\`\`
-${log}
-\`\`\`" \
-            '{title: $t, body: $b}')"
+          jq -n --arg t "${title}" --arg b "$(cat "${body_file}")" \
+            '{title: $t, body: $b}' >"${body_file}.json"
           curl -sS -X POST -H "Authorization: Bearer ${GH_TOKEN}" \
             -H "Content-Type: application/json" \
-            -d "${payload}" \
+            --data @"${body_file}.json" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/issues" \
             | jq -r '"opened issue #\(.number // "?")"'
 
