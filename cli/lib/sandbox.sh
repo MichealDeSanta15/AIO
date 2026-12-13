@@ -68,7 +68,10 @@ caps_get() {
   local id="$1" cap="$2" f value
   f="$(caps_file "${id}")"
   if [[ -f "${f}" ]]; then
-    value="$(sed -n "s/^${cap}=\([01]\)$/\1/p" "${f}" | head -n 1)"
+    # No `head` here on purpose: piping into `head` gives the writer SIGPIPE,
+    # and under `set -o pipefail` that fails the whole command substitution.
+    value="$(sed -n "s/^${cap}=\([01]\)$/\1/p" "${f}" || true)"
+    value="${value%%$'\n'*}"
     if [[ -n "${value}" ]]; then printf '%s' "${value}"; return 0; fi
   fi
   sandbox_cap_default "${cap}"
@@ -189,6 +192,11 @@ bwrap_args() {
     printf '%s\n' --dev-bind /dev/snd /dev/snd
   [[ "$(caps_get "${id}" usb)" == "1" ]] && ls /dev/bus/usb/*/* >/dev/null 2>&1 && \
     printf '%s\n' --dev-bind /dev/bus/usb /dev/bus/usb
+
+  # ntsync lets Wine use the kernel's Windows synchronisation primitives.
+  # It is a character device, so it must be granted explicitly or Wine falls
+  # back to slower userspace emulation.
+  [[ -e /dev/ntsync ]] && printf '%s\n' --dev-bind /dev/ntsync /dev/ntsync
 }
 
 # sandbox_summary <id> -> human readable lines, used by perms and doctor.

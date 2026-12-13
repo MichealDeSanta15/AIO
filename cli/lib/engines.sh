@@ -79,7 +79,8 @@ PY
 
   # 3. XML fallback. Keys and values are usually adjacent on one line.
   out="$(sed -n "s:.*<key>${key}</key>[[:space:]]*<string>\(.*\)</string>.*:\1:p" \
-    "${plist}" | head -n 1)"
+    "${plist}" || true)"
+  out="${out%%$'\n'*}"
   [[ -n "${out}" ]] && { printf '%s' "${out}"; return 0; }
 
   # 4. XML fallback where the value sits on the following line.
@@ -104,11 +105,12 @@ bundle_executable() {
   exe="$(plist_value "${plist}" CFBundleExecutable)"
   if [[ -n "${exe}" && -x "${bundle}/Contents/MacOS/${exe}" ]]; then
     printf '%s' "${bundle}/Contents/MacOS/${exe}"
-  else
-    # Fall back to the first executable in Contents/MacOS.
-    find "${bundle}/Contents/MacOS" -maxdepth 1 -type f -perm -u+x 2>/dev/null \
-      | head -n 1
+    return 0
   fi
+  # Fall back to the first executable in Contents/MacOS.
+  find "${bundle}/Contents/MacOS" -maxdepth 1 -type f -perm -u+x 2>/dev/null \
+    | head -n 1 || true
+  return 0
 }
 
 bundle_identifier() {

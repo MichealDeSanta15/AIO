@@ -45,4 +45,15 @@ systemctl enable systemd-zram-setup@zram0.service --force 2>/dev/null || true
 mkdir -p /var/lib/aio
 chown -R aio:aio /var/lib/aio 2>/dev/null || true
 
+# --- compatibility engines ------------------------------------------------
+# Prepare the Windows engine once, in the live image, so the user does not wait
+# for a baseline prefix on their first .exe. Failure here is not fatal: the
+# command prepares the engine lazily anyway.
+if [[ -x /usr/local/lib/aio/scripts/prepare-engines.sh ]]; then
+  echo "==> Preparing the Windows compatibility engine"
+  if ! runuser -u aio -- /usr/local/lib/aio/scripts/prepare-engines.sh wine; then
+    echo "==> Engine preparation did not complete; it will retry on first use"
+  fi
+fi
+
 echo "==> AIO live environment ready"

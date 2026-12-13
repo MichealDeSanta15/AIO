@@ -78,11 +78,14 @@ registry_add() {
 }
 
 # registry_get <id> -> prints the JSON line, or nothing.
+# Always returns 0: callers assign the result, and a failed assignment would
+# abort the whole command under `set -e`.
 registry_get() {
   local id="$1" f
   f="$(registry_file)"
   [[ -f "${f}" ]] || return 0
-  grep "\"id\":\"${id}\"" "${f}" | tail -n 1
+  grep "\"id\":\"${id}\"" "${f}" 2>/dev/null | tail -n 1 || true
+  return 0
 }
 
 registry_has() {

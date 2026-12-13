@@ -58,7 +58,12 @@ require() {
   have "$1" || die "missing dependency '$1'" "install it with: aio install $2"
 }
 
-# human bytes: 1234567 -> 1.2M
+# First line of a command's output, without the SIGPIPE trap.
+first_line() {
+  local out
+  out="$("$@" 2>/dev/null || true)"
+  printf '%s' "${out%%$'\n'*}"
+}
 human_bytes() {
   local b="${1:-0}"
   awk -v b="${b}" 'BEGIN{

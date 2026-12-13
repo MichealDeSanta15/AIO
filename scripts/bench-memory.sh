@@ -39,11 +39,12 @@ say "total memory ${total_mb} MB"
 say "used at idle ${used_mb} MB"
 
 zram_mb=0
-if command -v zramctl >/dev/null 2>&1; then
-  zram_mb="$(zramctl --noheadings --output DATA 2>/dev/null | head -n1 | awk '{printf "%.0f", $1/1024/1024}')"
-  zram_mb="${zram_mb:-0}"
-  say "zram in use ${zram_mb} MB"
-fi
+  if command -v zramctl >/dev/null 2>&1; then
+    zram_mb="$(zramctl --noheadings --output DATA 2>/dev/null \
+      | awk 'NR==1 {printf "%.0f", $1/1024/1024}' || true)"
+    zram_mb="${zram_mb:-0}"
+    say "zram in use ${zram_mb} MB"
+  fi
 
 # Count what the user actually runs.
 app_count=0

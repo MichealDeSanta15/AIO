@@ -233,9 +233,9 @@ cmd_search() {
     if have jq; then
       jq -r --arg q "$(lower "${query}")" \
         '.[] | select(.app|ascii_downcase|contains($q)) | "  \(.app)  [\(.rating)]  \(.source)"' \
-        /usr/share/aio/compat.db.json 2>/dev/null | head -n 20
+        /usr/share/aio/compat.db.json 2>/dev/null | head -n 20 || true
     else
-      grep -i "${query}" /usr/share/aio/compat.db.json 2>/dev/null | head -n 10
+      grep -i "${query}" /usr/share/aio/compat.db.json 2>/dev/null | head -n 10 || true
     fi
   fi
 }

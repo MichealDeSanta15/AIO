@@ -34,6 +34,13 @@ else
   no_ "some scripts are not executable in the index"
 fi
 
+section "portability hazards"
+if ./scripts/lint-hazards.sh; then
+  ok_ "no hazards"
+else
+  no_ "portability hazards found"
+fi
+
 section "shellcheck"
 if command -v shellcheck >/dev/null 2>&1; then
   if shellcheck -x cli/aio cli/lib/*.sh scripts/*.sh tests/*.sh; then

@@ -51,17 +51,33 @@ while IFS= read -r s; do
 done < <(find "${PROFILE}" -name '*.sh')
 
 say "package names"
-# Spot-check only: a full validation needs a pacman database.
+# A full validation needs a working pacman database. Distinguish "database not
+# reachable" (environment problem, warn) from "this name is wrong" (real error).
 if command -v pacman >/dev/null 2>&1; then
-  unknown=0
-  while IFS= read -r pkg; do
-    [[ -z "${pkg}" || "${pkg}" == \#* ]] && continue
-    if ! pacman -Si "${pkg}" >/dev/null 2>&1 && ! pacman -Qi "${pkg}" >/dev/null 2>&1; then
-      bad "unknown package: ${pkg}"
+  if ! pacman -Si bash >/dev/null 2>&1; then
+    printf '  skip  package database not synchronised; cannot validate names\n'
+    printf '        run: pacman -Sy\n'
+  else
+    multilib=0
+    pacman -Si wine >/dev/null 2>&1 && multilib=1
+
+    unknown=0
+    while IFS= read -r pkg; do
+      [[ -z "${pkg}" || "${pkg}" == \#* ]] && continue
+      if pacman -Si "${pkg}" >/dev/null 2>&1 || pacman -Qi "${pkg}" >/dev/null 2>&1; then
+        continue
+      fi
+      if [[ "${multilib}" -eq 0 ]]; then
+        bad "unknown package: ${pkg} (multilib may be disabled in /etc/pacman.conf)"
+      else
+        bad "unknown package: ${pkg}"
+      fi
       unknown=$((unknown + 1))
-    fi
-  done <"${PROFILE}/packages.x86_64"
-  [[ "${unknown}" -eq 0 ]] && ok "all package names resolve"
+    done <"${PROFILE}/packages.x86_64"
+
+    [[ "${unknown}" -eq 0 ]] && ok "all package names resolve"
+    [[ "${multilib}" -eq 0 ]] && printf '  warn  multilib is not enabled on this host\n'
+  fi
 else
   printf '  skip  pacman not available, cannot validate package names\n'
 fi

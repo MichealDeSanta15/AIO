@@ -30,6 +30,9 @@ jobs:
       - name: Check executable bits
         run: ./scripts/fix-exec-bits.sh --check
 
+      - name: Portability hazards
+        run: ./scripts/lint-hazards.sh
+
   cli-tests:
     name: CLI tests
     runs-on: ubuntu-latest
@@ -103,10 +106,21 @@ jobs:
           pacman -S --noconfirm --needed archiso git squashfs-tools libisoburn \
             btrfs-progs dosfstools mtools base-devel reflector
 
+      - name: Enable multilib
+        run: |
+          # Wine and its friends live in multilib; archiso builds need it too.
+          if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
+            printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' \
+              >>/etc/pacman.conf
+          fi
+          sed -i 's/^#\[multilib\]/[multilib]/' /etc/pacman.conf
+          sed -i '/^\[multilib\]/,/^$/ s/^#Include/Include/' /etc/pacman.conf
+
       - name: Point pacman at a current mirror
         run: |
           reflector --latest 10 --protocol https --sort rate \
             --save /etc/pacman.d/mirrorlist
+          pacman -Syy --noconfirm
 
       - name: Validate the profile
         run: ./scripts/validate-profile.sh

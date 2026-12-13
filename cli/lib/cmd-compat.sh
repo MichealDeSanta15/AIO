@@ -143,7 +143,7 @@ compat_predict() {
     .entries[]
     | select((.app | ascii_downcase | contains($q)) and (.source == $s))
     | "\(.rating)|\(.notes)"
-  ' "${db}" 2>/dev/null | head -n 1)"
+  ' "${db}" 2>/dev/null | head -n 1 || true)"
 
   [[ -n "${row}" ]] || return 0
 

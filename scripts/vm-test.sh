@@ -77,7 +77,7 @@ if [[ ! -w /dev/kvm ]]; then
 fi
 
 if [[ "${UEFI}" -eq 1 ]]; then
-  OVMF="$(find /usr/share/edk2-ovmf /usr/share/ovmf -name 'OVMF_CODE*.fd' 2>/dev/null | head -n1)"
+  OVMF="$(find /usr/share/edk2-ovmf /usr/share/ovmf -name 'OVMF_CODE*.fd' 2>/dev/null | head -n1 || true)"
   if [[ -n "${OVMF}" ]]; then
     ARGS+=(-drive "if=pflash,format=raw,readonly=on,file=${OVMF}")
   else

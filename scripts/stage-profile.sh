@@ -19,10 +19,15 @@ die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 [[ -d "${PROFILE}" ]] || die "profile directory missing: ${PROFILE}"
 
-say "staging the aio command"
+say "installing the AIO command"
 install -d -m 0755 "${STAGE}/usr/local/bin" "${STAGE}/usr/local/lib/aio"
 install -m 0755 "${ROOT}/cli/aio" "${STAGE}/usr/local/bin/aio"
 install -m 0644 "${ROOT}"/cli/lib/*.sh "${STAGE}/usr/local/lib/aio/"
+
+say "installing the engine preparation script"
+install -d -m 0755 "${STAGE}/usr/local/lib/aio/scripts"
+install -m 0755 "${ROOT}/scripts/prepare-engines.sh" \
+  "${STAGE}/usr/local/lib/aio/scripts/prepare-engines.sh"
 
 say "staging system configuration"
 install -d -m 0755 \

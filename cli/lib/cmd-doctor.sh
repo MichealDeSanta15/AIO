@@ -46,8 +46,14 @@ doctor_system() {
 
   if have pacman; then check "package manager" ok "pacman"; else check "package manager" "${miss}" "pacman missing"; fi
   if have bwrap; then check "sandbox" ok "bubblewrap"; else check "sandbox" warn "bubblewrap missing -- apps run unsandboxed"; fi
-  if have zramctl && zramctl 2>/dev/null | grep -q zram; then
-    check "compressed memory" ok "zram active"
+  if have zramctl; then
+    local zram_out
+    zram_out="$(zramctl 2>/dev/null || true)"
+    if grep -q zram <<<"${zram_out}"; then
+      check "compressed memory" ok "zram active"
+    else
+      check "compressed memory" warn "zram inactive"
+    fi
   else
     check "compressed memory" warn "zram inactive"
   fi
@@ -59,7 +65,7 @@ doctor_system() {
 
   # Engines
   local w
-  if wine_available; then w="$(wine --version 2>/dev/null | head -n 1)"; else w=""; fi
+  if wine_available; then w="$(first_line wine --version)"; else w=""; fi
   if [[ -n "${w}" ]]; then check "windows engine" ok "${w}"; else
     check "windows engine" "${miss}" "wine not installed (aio install wine)"; fi
 

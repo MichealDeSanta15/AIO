@@ -53,7 +53,9 @@ cmd_snapshot() {
     return 0
   fi
 
-  if ! mount | grep -q ' / .*btrfs'; then
+  local mounts
+  mounts="$(mount 2>/dev/null || true)"
+  if ! grep -q ' / .*btrfs' <<<"${mounts}"; then
     warn "root is not btrfs -- snapshot skipped"
     hint "AIO images use btrfs; this system does not."
     return 0
@@ -181,7 +183,7 @@ cmd_info() {
   printf '  %-16s %s\n' "machine"   "$(uname -m)"
   printf '  %-16s %s\n' "session"   "${XDG_CURRENT_DESKTOP:-${XDG_SESSION_TYPE:-unknown}}"
   printf '  %-16s %s\n' "registry"  "$(registry_file)"
-  printf '  %-16s %s\n' "windows"   "$(wine_available && wine --version 2>/dev/null | head -n1 || printf 'not installed')"
+  printf '  %-16s %s\n' "windows"   "$(wine_available && first_line wine --version || printf 'not installed')"
   printf '  %-16s %s\n' "macOS"     "$(darling_available && printf 'darling available' || printf 'not installed')"
   printf '  %-16s %s\n' "sandbox"   "$(have bwrap && printf 'bubblewrap' || printf 'unavailable')"
 

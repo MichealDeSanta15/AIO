@@ -225,11 +225,14 @@ build_rust() {
     macho) triple="x86_64-apple-darwin" ;;
   esac
 
-  if [[ "${target}" != "elf" ]] \
-     && ! rustup target list --installed 2>/dev/null | grep -qx "${triple}"; then
-    warn "rust target ${triple} not installed"
-    hint "  rustup target add ${triple}"
-    return 1
+  if [[ "${target}" != "elf" ]]; then
+    local installed_targets
+    installed_targets="$(rustup target list --installed 2>/dev/null || true)"
+    if ! grep -qx "${triple}" <<<"${installed_targets}"; then
+      warn "rust target ${triple} not installed"
+      hint "  rustup target add ${triple}"
+      return 1
+    fi
   fi
 
   ( cd "${srcdir}" && cargo build --release --target "${triple}" )

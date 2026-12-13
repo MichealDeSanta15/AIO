@@ -147,7 +147,7 @@ install_dmg() {
   # A .dmg may contain a .pkg instead of an .app.
   if [[ "${count}" -eq 0 ]]; then
     local pkg
-    pkg="$(find "${mnt}" -maxdepth 2 -name '*.pkg' | head -n 1)"
+    pkg="$(find "${mnt}" -maxdepth 2 -name '*.pkg' 2>/dev/null | head -n 1 || true)"
     if [[ -n "${pkg}" ]]; then
       install_pkg "${pkg}"
       count=1
@@ -215,7 +215,7 @@ unpack_pkg() {
 install_pkg_payload() {
   local work="$1" prefix="$2"
   local payload
-  payload="$(find "${work}" -maxdepth 2 -name 'Payload' | head -n 1)"
+  payload="$(find "${work}" -maxdepth 2 -name 'Payload' 2>/dev/null | head -n 1 || true)"
   [[ -n "${payload}" ]] || return 0
 
   if have bsdtar; then
@@ -230,7 +230,7 @@ install_pkg_payload() {
 run_pkg_scripts() {
   local work="$1" prefix="$2" label="$3"
   local scripts
-  scripts="$(find "${work}" -maxdepth 2 -type d -name Scripts | head -n 1)"
+  scripts="$(find "${work}" -maxdepth 2 -type d -name Scripts 2>/dev/null | head -n 1 || true)"
   [[ -n "${scripts}" ]] || return 0
 
   local script
@@ -284,6 +284,27 @@ install_from_repo() {
   else
     die "no package manager found" "AIO uses pacman; install it or build the ISO"
   fi
+
+  # Installing an engine is not enough: it needs its baseline environment.
+  # Doing this here means 'aio install wine' leaves the system ready to run .exe.
+  case "${pkg}" in
+    wine|wine-staging)
+      step "Preparing the Windows engine (baseline environment, DXVK, VKD3D)"
+      if [[ -x "${AIO_ROOT}/../scripts/prepare-engines.sh" ]]; then
+        "${AIO_ROOT}/../scripts/prepare-engines.sh" wine || \
+          warn "engine preparation failed; run it again manually"
+      else
+        warn "prepare-engines.sh not found; run it from the AIO source tree"
+      fi
+      ;;
+    darling)
+      step "Preparing the macOS engine"
+      if [[ -x "${AIO_ROOT}/../scripts/prepare-engines.sh" ]]; then
+        "${AIO_ROOT}/../scripts/prepare-engines.sh" darling || \
+          warn "engine preparation failed; run it again manually"
+      fi
+      ;;
+  esac
 }
 
 # --- remove ---------------------------------------------------------------
