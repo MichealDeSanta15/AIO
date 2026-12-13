@@ -64,11 +64,12 @@ sandbox_show() {
     return 0
   fi
 
+  caps_load "${id}"
+
   printf '\n'
-  local cap state
+  local cap
   while IFS= read -r cap; do
-    state="$(caps_get "${id}" "${cap}")"
-    if [[ "${state}" == "1" ]]; then
+    if [[ "${AIO_CAPS[${cap}]:-0}" == "1" ]]; then
       printf '  %-12s %sallowed%s\n' "${cap}" "${C_GREEN}" "${C_RESET}"
     else
       printf '  %-12s %sdenied%s\n' "${cap}" "${C_RED}" "${C_RESET}"
@@ -147,16 +148,30 @@ cmd_perms() {
   printf '%s%s%s\n' "${C_BOLD}" "${name}" "${C_RESET}"
   printf '%sEverything this application can and cannot reach.%s\n\n' "${C_DIM}" "${C_RESET}"
 
+  caps_load "${id}"
+
+  # Read from the loaded array: calling caps_get through $() would fork once per
+  # line, which is slow enough to be noticeable on Windows.
+  local v_home v_net v_cam v_mic v_scr v_usb
+  [[ "${AIO_CAPS[home]:-0}"       == "1" ]] && v_home=yes || v_home=no
+  [[ "${AIO_CAPS[network]:-0}"    == "1" ]] && v_net=yes  || v_net=no
+  [[ "${AIO_CAPS[camera]:-0}"     == "1" ]] && v_cam=yes  || v_cam=no
+  [[ "${AIO_CAPS[microphone]:-0}" == "1" ]] && v_mic=yes  || v_mic=no
+  [[ "${AIO_CAPS[screen]:-0}"     == "1" ]] && v_scr=yes  || v_scr=no
+  [[ "${AIO_CAPS[usb]:-0}"        == "1" ]] && v_usb=yes  || v_usb=no
+
+  local granted="${C_YELLOW}yes${C_RESET}"
+
   printf '  %-24s %s\n' "Its own environment"   "yes"
   printf '  %-24s %s\n' "System files"         "read only"
-  printf '  %-24s %s\n' "Your home folder"     "$([[ "$(caps_get "${id}" home)" == "1" ]] && printf '\033[33myes\033[0m' || printf 'no')"
+  printf '  %-24s %s\n' "Your home folder"     "$([[ "${v_home}" == "yes" ]] && printf '%s' "${granted}" || printf 'no')"
   printf '  %-24s %s\n' "Other applications"   "no"
-  printf '  %-24s %s\n' "Network"              "$([[ "$(caps_get "${id}" network)" == "1" ]] && printf '\033[33myes\033[0m' || printf 'no')"
-  printf '  %-24s %s\n' "Camera"               "$([[ "$(caps_get "${id}" camera)" == "1" ]] && printf '\033[33myes\033[0m' || printf 'no')"
-  printf '  %-24s %s\n' "Microphone"           "$([[ "$(caps_get "${id}" microphone)" == "1" ]] && printf '\033[33myes\033[0m' || printf 'no')"
-  printf '  %-24s %s\n' "Screen recording"     "$([[ "$(caps_get "${id}" screen)" == "1" ]] && printf '\033[33myes\033[0m' || printf 'no')"
+  printf '  %-24s %s\n' "Network"              "$([[ "${v_net}" == "yes" ]] && printf '%s' "${granted}" || printf 'no')"
+  printf '  %-24s %s\n' "Camera"               "$([[ "${v_cam}" == "yes" ]] && printf '%s' "${granted}" || printf 'no')"
+  printf '  %-24s %s\n' "Microphone"           "$([[ "${v_mic}" == "yes" ]] && printf '%s' "${granted}" || printf 'no')"
+  printf '  %-24s %s\n' "Screen recording"     "$([[ "${v_scr}" == "yes" ]] && printf '%s' "${granted}" || printf 'no')"
   printf '  %-24s %s\n' "Input monitoring"     "no, and not grantable"
-  printf '  %-24s %s\n' "USB devices"          "$([[ "$(caps_get "${id}" usb)" == "1" ]] && printf '\033[33myes\033[0m' || printf 'no')"
+  printf '  %-24s %s\n' "USB devices"          "$([[ "${v_usb}" == "yes" ]] && printf '%s' "${granted}" || printf 'no')"
   printf '  %-24s %s\n' "System settings"      "read only"
   printf '  %-24s %s\n' "Installing software"  "requires your approval"
 

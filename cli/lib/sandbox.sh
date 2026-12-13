@@ -6,6 +6,11 @@
 # claim in docs/03-security.md is only true if this file is correct, so the
 # behaviour here is covered by tests/sandbox-test.sh, which inspects the real
 # argument list handed to bubblewrap.
+#
+# Performance note: capabilities are loaded into a global associative array and
+# read from it directly. They are never read through `$(caps_get ...)`, because
+# a command substitution runs in a subshell and the cache would be discarded --
+# which made a single launch spawn over a hundred short-lived processes.
 
 # --- defaults --------------------------------------------------------------
 # Mirrors configs/aio/sandbox.toml. Anything not listed is denied.
@@ -28,23 +33,30 @@ caps_dir() { printf '%s/caps' "$(aio_state_dir)"; }
 
 caps_file() { printf '%s/%s.conf' "$(caps_dir)" "$(slug "$1")"; }
 
+declare -gA AIO_CAPS=()
+declare -g  AIO_CAPS_ID=""
+
+caps_invalidate() { AIO_CAPS=(); AIO_CAPS_ID=""; }
+
 caps_init() {
   local id="$1" f
   f="$(caps_file "${id}")"
-  if [[ -f "${f}" ]]; then return 0; fi
+  [[ -f "${f}" ]] && return 0
 
   mkdir -p "$(caps_dir)"
-  local cap
-  {
-    printf '# AIO sandbox capabilities for %s\n' "${id}"
-    printf '# 1 = allowed, 0 = denied. Edited by: aio sandbox %s\n' "${id}"
-    local n
-    for n in $(sandbox_cap_names); do
-      printf '%s=%s\n' "${n}" "$(sandbox_cap_default "${n}")"
-    done
-  } >"${f}"
 
-  # Seed from the shipped defaults when a config file exists.
+  local cap block=""
+  block="# AIO sandbox capabilities for ${id}"$'\n'
+  block+="# 1 = allowed, 0 = denied. Edited by: aio sandbox ${id}"$'\n'
+  for cap in $(sandbox_cap_names); do
+    case "${cap}" in
+      gpu|audio|clipboard) block+="${cap}=1"$'\n' ;;
+      *)                   block+="${cap}=0"$'\n' ;;
+    esac
+  done
+  printf '%s' "${block}" >"${f}"
+
+  # Seed from the shipped defaults when a configuration file exists.
   local defaults="${AIO_SANDBOX_DEFAULTS:-/etc/aio/sandbox.toml}"
   [[ -f "${defaults}" ]] || defaults="${AIO_ROOT}/../configs/aio/sandbox.toml"
   if [[ -f "${defaults}" ]]; then
@@ -55,47 +67,82 @@ caps_init() {
       esac
       key="${line%%=*}"
       val="${line#*=}"
-      key="$(printf '%s' "${key}" | tr -d '[:space:]')"
-      val="$(printf '%s' "${val}" | tr -d '[:space:]')"
+      key="${key//[[:space:]]/}"
+      val="${val//[[:space:]]/}"
       val="${val%%#*}"
-      [[ -n "${key}" && -n "${val}" ]] && caps_set "${id}" "${key}" "${val}"
+      if [[ -n "${key}" && ( "${val}" == "0" || "${val}" == "1" ) ]]; then
+        case "${key}" in
+          network|home|camera|microphone|screen|input|usb|gpu|audio|clipboard)
+            sed -i "s/^${key}=.*/${key}=${val}/" "${f}"
+            ;;
+        esac
+      fi
     done <"${defaults}"
   fi
 }
 
-# caps_get <id> <cap> -> 0 or 1
-caps_get() {
-  local id="$1" cap="$2" f value
-  f="$(caps_file "${id}")"
-  if [[ -f "${f}" ]]; then
-    # No `head` here on purpose: piping into `head` gives the writer SIGPIPE,
-    # and under `set -o pipefail` that fails the whole command substitution.
-    value="$(sed -n "s/^${cap}=\([01]\)$/\1/p" "${f}" || true)"
-    value="${value%%$'\n'*}"
-    if [[ -n "${value}" ]]; then printf '%s' "${value}"; return 0; fi
+# Load an application's capabilities into AIO_CAPS. Cheap when already loaded.
+caps_load() {
+  local id="$1" f cap line k v
+  if [[ "${AIO_CAPS_ID}" == "${id}" && "${#AIO_CAPS[@]}" -gt 0 ]]; then
+    return 0
   fi
-  sandbox_cap_default "${cap}"
+
+  caps_init "${id}"
+  f="$(caps_file "${id}")"
+
+  AIO_CAPS=()
+  for cap in $(sandbox_cap_names); do
+    case "${cap}" in
+      gpu|audio|clipboard) AIO_CAPS[${cap}]=1 ;;
+      *)                   AIO_CAPS[${cap}]=0 ;;
+    esac
+  done
+
+  if [[ -f "${f}" ]]; then
+    while IFS= read -r line; do
+      case "${line}" in ''|'#'*) continue ;; esac
+      k="${line%%=*}"
+      v="${line#*=}"
+      [[ -n "${AIO_CAPS[${k}]+set}" ]] && AIO_CAPS[${k}]="${v}"
+    done <"${f}"
+  fi
+
+  AIO_CAPS_ID="${id}"
+}
+
+# Is <cap> allowed for <id>? Loads the cache if needed. No subshell.
+caps_on() {
+  local id="$1" cap="$2"
+  caps_load "${id}"
+  [[ "${AIO_CAPS[${cap}]:-0}" == "1" ]]
+}
+
+# caps_get <id> <cap> -> prints 0 or 1. For callers that need the value as text.
+caps_get() {
+  local id="$1" cap="$2"
+  caps_load "${id}"
+  if [[ -n "${AIO_CAPS[${cap}]+set}" ]]; then
+    printf '%s' "${AIO_CAPS[${cap}]}"
+  else
+    sandbox_cap_default "${cap}"
+  fi
 }
 
 # caps_set <id> <cap> <0|1>
 caps_set() {
-  local id="$1" cap="$2" value="$3" f names
+  local id="$1" cap="$2" value="$3" f
   f="$(caps_file "${id}")"
 
-  # Capture first: piping into `grep -q` under `set -o pipefail` is racy,
-  # because grep exits before the writer finishes.
-  names="$(sandbox_cap_names)"
-  if ! grep -qx -- "${cap}" <<<"${names}"; then
-    return 1
-  fi
+  case "${cap}" in
+    network|home|camera|microphone|screen|input|usb|gpu|audio|clipboard) ;;
+    *) return 1 ;;
+  esac
 
   mkdir -p "$(caps_dir)"
   if [[ ! -f "${f}" ]]; then
-    {
-      printf '# AIO sandbox capabilities for %s\n' "${id}"
-      local n
-      for n in $(sandbox_cap_names); do printf '%s=%s\n' "${n}" "$(sandbox_cap_default "${n}")"; done
-    } >"${f}"
+    AIO_CAPS_ID=""
+    caps_init "${id}"
   fi
 
   if [[ "${value}" == "1" || "${value}" == "0" ]]; then
@@ -104,6 +151,7 @@ caps_set() {
     else
       printf '%s=%s\n' "${cap}" "${value}" >>"${f}"
     fi
+    caps_invalidate
   fi
   return 0
 }
@@ -113,16 +161,18 @@ caps_set_all() {
   for cap in $(sandbox_cap_names); do
     caps_set "${id}" "${cap}" "${value}"
   done
+  caps_invalidate
 }
 
 caps_forget() {
   rm -f -- "$(caps_file "$1")"
+  caps_invalidate
 }
 
 # --- bubblewrap argument construction --------------------------------------
 #
-# Prints one argument per line. The caller must read this into an array with
-# mapfile, never with word splitting: paths can contain spaces.
+# Prints one argument per line. The caller reads this into an array with a
+# while-read loop, never with word splitting: paths can contain spaces.
 
 # bwrap_args <id> <prefix> <mode>
 bwrap_args() {
@@ -130,6 +180,8 @@ bwrap_args() {
 
   # A disabled sandbox prints nothing; the caller then runs the app directly.
   [[ "${mode}" == "off" ]] && return 0
+
+  caps_load "${id}"
 
   local runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 
@@ -142,15 +194,15 @@ bwrap_args() {
   printf '%s\n' --tmpfs /tmp
   printf '%s\n' --tmpfs /var/tmp
 
-  # One private root per application. Nothing the app does can be seen by
+  # One private root per application. Nothing an application does is visible to
   # another application, whatever its ecosystem.
   if [[ -n "${prefix}" && -d "${prefix}" ]]; then
     printf '%s\n' --bind "${prefix}" "${prefix}"
   fi
 
   # The session runtime directory carries the Wayland socket and PipeWire.
-  # It is bound because without it no graphical application can start at all,
-  # and it contains no user data beyond sockets.
+  # It is bound because without it no graphical application can start, and it
+  # contains sockets rather than user data.
   if [[ -d "${runtime}" ]]; then
     printf '%s\n' --bind "${runtime}" "${runtime}"
   fi
@@ -165,14 +217,10 @@ bwrap_args() {
   printf '%s\n' --unshare-ipc
   printf '%s\n' --unshare-uts
   printf '%s\n' --unshare-cgroup
-  if [[ "$(caps_get "${id}" network)" != "1" ]]; then
-    printf '%s\n' --unshare-net
-  fi
+  [[ "${AIO_CAPS[network]:-0}" == "1" ]] || printf '%s\n' --unshare-net
 
   # The home directory is invisible unless granted.
-  if [[ "$(caps_get "${id}" home)" == "1" ]]; then
-    printf '%s\n' --bind "${HOME}" "${HOME}"
-  fi
+  [[ "${AIO_CAPS[home]:-0}" == "1" ]] && printf '%s\n' --bind "${HOME}" "${HOME}"
 
   printf '%s\n' --die-with-parent
   printf '%s\n' --new-session
@@ -186,24 +234,24 @@ bwrap_args() {
   [[ -n "${PULSE_SERVER:-}" ]]    && printf '%s\n' --setenv PULSE_SERVER "${PULSE_SERVER}"
 
   # Device access follows the capability model.
-  [[ "$(caps_get "${id}" gpu)" == "1" ]] && [[ -d /dev/dri ]] && \
+  [[ "${AIO_CAPS[gpu]:-0}" == "1" ]] && [[ -d /dev/dri ]] && \
     printf '%s\n' --dev-bind /dev/dri /dev/dri
-  [[ "$(caps_get "${id}" audio)" == "1" ]] && [[ -d /dev/snd ]] && \
+  [[ "${AIO_CAPS[audio]:-0}" == "1" ]] && [[ -d /dev/snd ]] && \
     printf '%s\n' --dev-bind /dev/snd /dev/snd
-  [[ "$(caps_get "${id}" usb)" == "1" ]] && ls /dev/bus/usb/*/* >/dev/null 2>&1 && \
+  [[ "${AIO_CAPS[usb]:-0}" == "1" ]] && [[ -d /dev/bus/usb ]] && \
     printf '%s\n' --dev-bind /dev/bus/usb /dev/bus/usb
 
   # ntsync lets Wine use the kernel's Windows synchronisation primitives.
-  # It is a character device, so it must be granted explicitly or Wine falls
-  # back to slower userspace emulation.
   [[ -e /dev/ntsync ]] && printf '%s\n' --dev-bind /dev/ntsync /dev/ntsync
+  return 0
 }
 
 # sandbox_summary <id> -> human readable lines, used by perms and doctor.
 sandbox_summary() {
   local id="$1" cap
+  caps_load "${id}"
   for cap in $(sandbox_cap_names); do
-    if [[ "$(caps_get "${id}" "${cap}")" == "1" ]]; then
+    if [[ "${AIO_CAPS[${cap}]:-0}" == "1" ]]; then
       printf '%-12s allowed\n' "${cap}"
     else
       printf '%-12s denied\n' "${cap}"
