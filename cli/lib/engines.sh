@@ -144,6 +144,8 @@ install_app_bundle() {
   [[ -n "${id}" ]] || id="$(slug "$(bundle_identifier "${bundle}")")"
   dest="${prefix}/Applications/$(basename "${bundle}")"
 
+  compat_predict "${name}" darling
+
   step "Installing macOS application: ${name}"
   mkdir -p "${prefix}/Applications"
 

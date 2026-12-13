@@ -92,14 +92,58 @@ The feature nobody else has.
 
 ```bash
 aio build --target elf     # native Linux binary
-aio build --target pe      # Windows .exe via mingw-w64
-aio build --target macho   # macOS binary via osxcross
+aio build --target pe      # Windows .exe
+aio build --target macho   # macOS binary
 aio build --all            # all three, one command
-aio test --target all      # run the test suite against each
+aio build --list           # which toolchains this machine actually has
 ```
 
-Written in any language with a toolchain on AIO. A developer can ship to all three
-ecosystems and test all three **on one machine** — no Mac, no Windows box, no CI matrix.
+A developer can ship to all three ecosystems and test all three **on one machine**
+— no Mac, no Windows box, no CI matrix.
+
+### How it works
+
+`aio build` resolves a compiler per target and refuses to lie about what is available:
+
+| Target | Ecosystem | Preferred toolchain | Alternatives |
+|---|---|---|---|
+| `elf` | Linux | `zig cc -target x86_64-linux-gnu` | `cc`, `gcc`, `clang` |
+| `pe` | Windows | `zig cc -target x86_64-windows-gnu` | `x86_64-w64-mingw32-gcc`, `clang --target=` |
+| `macho` | macOS | `zig cc -target x86_64-macos-none` | `osxcross` clang, `clang --target=` |
+
+**zig is preferred because it covers the whole matrix with one binary.** One package,
+no per-ecosystem setup, no 20 GB of SDKs. Override any target with `AIO_CC`,
+`AIO_CC_PE` or `AIO_CC_MACHO`.
+
+Languages: C, C++, Rust (via `cargo --target`) and Go (via `GOOS`/`GOARCH`, which
+needs no cross toolchain at all for pure-Go programs).
+
+### Verified output
+
+Run on a single machine, from one `hello.c`:
+
+```
+$ aio build --all --out build hello/
+==> Building elf (Linux (ELF))
+wrote build/elf/hello
+==> Building pe (Windows (PE))
+wrote build/pe/hello.exe
+==> Building macho (macOS (Mach-O))
+wrote build/macho/hello
+
+  3 built  0 skipped  0 failed
+```
+
+Confirmed by inspecting the magic bytes, not by trusting the exit code:
+
+| Output | Format | Magic |
+|---|---|---|
+| `build/elf/hello` | ELF | `7f454c46` |
+| `build/pe/hello.exe` | PE | `4d5a` |
+| `build/macho/hello` | Mach-O | `cffaedfe` |
+
+`tests/build-test.sh` asserts exactly these bytes, so the claim cannot silently rot.
+It skips cleanly when no toolchain is installed.
 
 This is the practical answer to "development like Linux" and it is genuinely unique.
 

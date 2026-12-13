@@ -133,6 +133,9 @@ rust
 go
 mingw-w64-gcc
 shellcheck
+# zig cross-compiles to Linux, Windows and macOS from one binary, which is what
+# makes `aio build --all` work out of the box.
+zig
 
 # --- AIO itself ------------------------------------------------------------
 # The aio command and its libraries are staged into airootfs by

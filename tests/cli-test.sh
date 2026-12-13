@@ -115,6 +115,21 @@ expect_contains "memory reports total" "TOTAL" "${CLI}" memory
 # --- registry helpers through the CLI ------------------------------------
 expect_contains "run rejects unknown app" "not installed" "${CLI}" run nosuchapp
 
+# --- build ----------------------------------------------------------------
+expect_contains "build lists toolchains" "macOS" "${CLI}" build --list
+expect_contains "build lists elf target" "Linux" "${CLI}" build --list
+expect_contains "build explains itself"  "three ecosystems" "${CLI}" build --help || true
+expect_fail    "build rejects unknown target" "${CLI}" build --target vax .
+
+# --- compatibility --------------------------------------------------------
+check_compat() {
+  # Only meaningful when jq is present, which some environments lack.
+  if command -v jq >/dev/null 2>&1; then "$@"; else return 0; fi
+}
+expect_contains "compat explains itself" "platinum" "${CLI}" compat --help
+check_compat expect_contains "compat reports a known app" "Notepad++" "${CLI}" compat notepad
+check_compat expect_contains "compat lists broken apps"  "anti-cheat" "${CLI}" compat --broken
+
 # --- summary --------------------------------------------------------------
 printf '\n%d passed, %d failed\n' "${pass}" "${fail}"
 [[ "${fail}" -eq 0 ]] || exit 1

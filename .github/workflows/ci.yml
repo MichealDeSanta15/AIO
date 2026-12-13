@@ -59,6 +59,24 @@ jobs:
       - name: Run the test suite
         run: ./tests/cli-test.sh
 
+  build-tests:
+    name: Triple-target build test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install zig
+        run: |
+          curl -fsSL -o /tmp/zig.tar.xz \
+            "$(curl -fsSL https://ziglang.org/download/index.json \
+               | jq -r '.master."x86_64-linux".tarball')"
+          mkdir -p /opt/zig
+          tar -xJf /tmp/zig.tar.xz -C /opt/zig --strip-components=1
+          echo "/opt/zig" >>"$GITHUB_PATH"
+
+      - name: Build for all three ecosystems
+        run: ./tests/build-test.sh
+
   iso-build:
     name: Build ISO
     runs-on: ubuntu-latest

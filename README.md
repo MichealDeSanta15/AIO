@@ -25,7 +25,17 @@ and genuine memory discipline.
 | M5 — Developer experience + snapshots | ⬜ |
 | v1.0 | ⬜ |
 
-See [`docs/05-roadmap.md`](docs/05-roadmap.md) and [`plan/MASTER-PLAN.md`](plan/MASTER-PLAN.md).
+What is already built and verified in this repository:
+
+- the `aio` command, with 36 CLI checks and 20 integration checks passing
+- one application registry, tagged `NATIVE` / `WINE` / `DARLING`
+- sandboxed launch, a per-app capability model and an audit log
+- a complete archiso profile that validates, plus staging so the image matches the tree
+- `aio build --all`, producing ELF, PE and Mach-O from one source tree
+- `shellcheck` clean on every script
+
+See [`docs/05-roadmap.md`](docs/05-roadmap.md), [`docs/BUILDING.md`](docs/BUILDING.md)
+and [`plan/MASTER-PLAN.md`](plan/MASTER-PLAN.md).
 
 ---
 
@@ -87,18 +97,43 @@ aio install <pkg>            native package from the repos
 aio install <file.exe>       register with the Windows engine
 aio install <file.dmg>       mount, extract .app, register with the macOS engine
 aio install <file.pkg>       unpack payload, register with the macOS engine
+aio install <file.AppImage>  register a native portable app
 
 aio run <file|name>          launch anything by extension or registered name
 aio apps                     unified list, tagged NATIVE / WINE / DARLING
 aio remove <name>
 
+aio compat [query]           what is known to work, and how well
+aio compat --stats           summary of the compatibility database
+aio compat --broken          everything known not to work, and why
+
+aio build --all              one source tree -> ELF + PE + Mach-O
+aio build --list             which toolchains this machine has
+
 aio sandbox <name> [opts]    per-app jail (network, files, display)
+aio perms <name>             plain-language permissions page
+aio audit [name]             what actually happened, from the audit log
 aio doctor [name]            why did it not launch?
 
+aio memory                   live memory report, per app
 aio snapshot [label]         btrfs snapshot of the system
 aio rollback [label]
-aio update                   atomic system update
+aio dev <on|off|status>      developer mode
+aio session <full|lite>      switch desktop session
 ```
+
+### `aio build` -- one tree, three ecosystems
+
+The one feature nothing else has. Verified on a single machine, from one `hello.c`:
+
+| Output | Format | Magic bytes |
+|---|---|---|
+| `build/elf/hello` | ELF | `7f454c46` |
+| `build/pe/hello.exe` | PE | `4d5a` |
+| `build/macho/hello` | Mach-O | `cffaedfe` |
+
+`zig` covers all three targets from one binary, so no SDK mountain is required.
+See [`docs/07-devtools.md`](docs/07-devtools.md).
 
 ---
 

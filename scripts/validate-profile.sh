@@ -21,11 +21,11 @@ FAILED=0
 
 say "profile structure"
 for f in profiledef.sh packages.x86_64 pacman.conf; do
-  [[ -f "${PROFILE}/${f}" ]] && ok "${f}" || bad "missing ${f}"
+  if [[ -f "${PROFILE}/${f}" ]]; then ok "${f}"; else bad "missing ${f}"; fi
 done
 
 for d in airootfs efiboot; do
-  [[ -d "${PROFILE}/${d}" ]] && ok "${d}/" || bad "missing ${d}/"
+  if [[ -d "${PROFILE}/${d}" ]]; then ok "${d}/"; else bad "missing ${d}/"; fi
 done
 
 say "boot entries"
@@ -34,7 +34,11 @@ if [[ -d "${PROFILE}/efiboot/loader/entries" ]]; then
   for e in "${PROFILE}"/efiboot/loader/entries/*.conf; do
     [[ -f "${e}" ]] || continue
     n=$((n + 1))
-    grep -q '^linux' "${e}" && ok "$(basename "${e}")" || bad "$(basename "${e}") has no linux line"
+    if grep -q '^linux' "${e}"; then
+      ok "$(basename "${e}")"
+    else
+      bad "$(basename "${e}") has no linux line"
+    fi
   done
   [[ "${n}" -gt 0 ]] || bad "no boot entries defined"
 fi

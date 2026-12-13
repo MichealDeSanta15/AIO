@@ -9,22 +9,42 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 - Repository scaffold: plan, architecture, security, memory, compatibility and
   contributing documentation.
-- `aio` command with install, run, apps, search, doctor, sandbox, perms, audit,
-  memory, snapshot, rollback, dev, session and info subcommands.
+- `aio` command with install, run, apps, search, doctor, compat, build, sandbox,
+  perms, audit, memory, snapshot, rollback, dev, session and info subcommands.
 - Application registry: one JSON Lines record per app, tagged native, wine or darling.
+- Forgiveness in lookups: `testapp`, `test-app` and `Test App` all resolve.
 - Engine adapters for Wine (per-app prefixes, isolated, DXVK-aware) and Darling
   (`.app` bundles, `.dmg` images, `.pkg` archives).
+- `aio build`: one source tree compiled to ELF, PE and Mach-O. Verified by magic
+  bytes in the test suite.
+- `aio compat`: query the shipped compatibility database, with ratings, stats and
+  a list of what is known not to work and why. Compatibility is predicted before
+  an install begins.
 - Sandboxed launch through bubblewrap, with a per-app capability model.
 - audit log for installs, launches, sandbox changes and package scripts.
-- archiso profile, package list and live-environment setup.
+- archiso profile with UEFI systemd-boot entries, verified package names and
+  current boot modes.
+- `scripts/validate-profile.sh` and `scripts/stage-profile.sh`: the ISO is
+  validated and assembled from the tree, so it cannot drift from the source.
 - zram, systemd-oomd, sysctl and nftables configuration.
+- PKGBUILD and a package/repository generator.
 - Developer scripts: bootstrap, ISO build, QEMU test, CLI install, memory and
-  launch benchmarks.
-- CLI test suite that runs without root in a temporary directory.
-- GitHub Actions: shellcheck, CLI tests with and without jq, ISO build, docs link check.
+  launch benchmarks, dev-check.
+- Documentation: `docs/BUILDING.md`, including how to work from Windows.
+- GitHub Actions: shellcheck, CLI tests with and without jq, triple-target build
+  test, ISO build, docs link check.
+
+### Fixed
+- plist parsing silently failed when `python3` was present but errored, losing the
+  bundle name and identifier. Now tries `plutil`, then Python, then two XML paths.
+- `aio doctor` no longer fails on a development machine; use `--strict` for that.
+- Registry lookups no longer abort the CLI under `set -e` when nothing matches.
+- Cross-platform safety: all scripts are ASCII, so they run on any console encoding.
 
 ### Notes
 - M0 target: an ISO that boots and runs a real `.exe`. Not yet verified on hardware.
+- macOS application IDs are derived from the friendly name, not the reverse-DNS
+  bundle identifier, because users type the id.
 
 ## [0.1.0] - TBD
 

@@ -66,5 +66,8 @@ if ./tests/cli-test.sh; then ok_ "cli-test"; else no_ "cli-test"; fi
 section "integration tests"
 if ./tests/integration-test.sh; then ok_ "integration-test"; else no_ "integration-test"; fi
 
+section "build tests"
+if ./tests/build-test.sh; then ok_ "build-test"; else no_ "build-test"; fi
+
 printf '\n\033[1m%d checks passed, %d failed\033[0m\n' "${pass}" "${fail}"
 [[ "${fail}" -eq 0 ]] || exit 1

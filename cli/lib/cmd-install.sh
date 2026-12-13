@@ -61,6 +61,8 @@ install_windows() {
   prefix="$(wine_prefix_create "${id}")"
   wine_install_dlls "${prefix}"
 
+  compat_predict "${name}" wine
+
   step "Running Windows installer: ${base}"
   step "  sandbox: network denied, home denied, only the prefix is visible"
 

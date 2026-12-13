@@ -38,6 +38,10 @@ source "${AIO_LIB}/cmd-doctor.sh"
 source "${AIO_LIB}/cmd-security.sh"
 # shellcheck source=lib/cmd-system.sh
 source "${AIO_LIB}/cmd-system.sh"
+# shellcheck source=lib/cmd-build.sh
+source "${AIO_LIB}/cmd-build.sh"
+# shellcheck source=lib/cmd-compat.sh
+source "${AIO_LIB}/cmd-compat.sh"
 
 usage() {
   cat <<'EOF'
@@ -56,6 +60,11 @@ RUN
   aio apps                    list everything installed, tagged by source
   aio search <query>          search across all sources
   aio doctor [id]             explain why something does or does not run
+  aio compat [query]          what is known to work, and how well
+
+BUILD
+  aio build --all             one source tree, three ecosystems
+  aio build --list            which toolchains this machine has
 
 SECURITY
   aio sandbox <id> [opts]     inspect or change an application's jail
@@ -91,6 +100,8 @@ main() {
     apps|list) cmd_apps "$@" ;;
     search)    cmd_search "$@" ;;
     doctor)    cmd_doctor "$@" ;;
+    compat)    cmd_compat "$@" ;;
+    build)     cmd_build "$@" ;;
     sandbox)   cmd_sandbox "$@" ;;
     perms)     cmd_perms "$@" ;;
     audit)     cmd_audit "$@" ;;
