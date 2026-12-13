@@ -10,6 +10,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+# The ISO job publishes build failures as issues so they can be read without
+# authenticating, which job logs require.
+permissions:
+  contents: read
+  issues: write
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -182,27 +188,35 @@ jobs:
       # there. One issue per failing commit, not one per retry.
       - name: Publish the failure to an issue
         if: failure()
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -e
           title="ISO build failed: ${GITHUB_SHA::8}"
-          existing="$(curl -fsS -H "Authorization: Bearer ${GH_TOKEN}" \
+          existing="$(curl -sS -H "Authorization: Bearer ${GH_TOKEN}" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/issues?state=open&per_page=100" \
-            | jq -r --arg t "${title}" '.[] | select(.title == $t) | .number' | head -n 1)"
+            | jq -r --arg t "${title}" '.[]? | select(.title == $t) | .number' | head -n 1)"
           if [ -n "${existing}" ]; then
             echo "issue #${existing} already records this failure"
             exit 0
           fi
-          body="$(printf 'Automated report from the ISO build job.\n\nCommit: %s\nRun: %s/%s/actions/runs/%s\n\n```\n%s\n```\n' \
-            "${GITHUB_SHA}" "${GITHUB_REPOSITORY}" "" "${GITHUB_RUN_ID}" \
-            "$(tail -n 300 out/build.log 2>/dev/null | sed 's/```/~~~ /g' || echo 'no log captured')")"
-          payload="$(jq -n --arg t "${title}" --arg b "${body}" '{title:$t, body:$b}')"
-          curl -fsS -X POST -H "Authorization: Bearer ${GH_TOKEN}" \
+          log="$(tail -n 300 out/build.log 2>/dev/null | sed 's/```/~~~ /g' || echo 'no log captured')"
+          payload="$(jq -n \
+            --arg t "${title}" \
+            --arg b "Automated report from the ISO build job.
+
+Commit: ${GITHUB_SHA}
+Run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+
+\`\`\`
+${log}
+\`\`\`" \
+            '{title: $t, body: $b}')"
+          curl -sS -X POST -H "Authorization: Bearer ${GH_TOKEN}" \
             -H "Content-Type: application/json" \
             -d "${payload}" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/issues" >/dev/null
-          echo "opened an issue with the build log"
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/issues" \
+            | jq -r '"opened issue #\(.number // "?")"'
 
       - uses: actions/upload-artifact@v4
         if: always()
