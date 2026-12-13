@@ -68,6 +68,14 @@ else
   ./scripts/validate-profile.sh || true
 fi
 
+section "package names"
+if ./scripts/check-package-names.sh >/dev/null 2>&1; then
+  ok_ "package names resolve"
+else
+  no_ "package names"
+  ./scripts/check-package-names.sh || true
+fi
+
 section "CLI unit tests"
 if ./tests/cli-test.sh; then ok_ "cli-test"; else no_ "cli-test"; fi
 

@@ -33,6 +33,9 @@ jobs:
       - name: Portability hazards
         run: ./scripts/lint-hazards.sh
 
+      - name: Package names exist
+        run: ./scripts/check-package-names.sh
+
   cli-tests:
     name: CLI tests
     runs-on: ubuntu-latest

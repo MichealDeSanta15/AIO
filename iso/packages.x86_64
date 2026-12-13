@@ -1,8 +1,9 @@
 #
 # Packages included in the AIO live environment.
 #
-# Every name here is checked against the Arch repositories. A single typo
-# breaks the ISO build, so additions need verification.
+# Every name here is verified against the Arch repositories. A single typo
+# breaks the ISO build, so additions need checking:
+#   pacman -Si <name>
 #
 # Deliberately absent: kde-applications-meta (300+ packages), telemetry,
 # indexers, snapd, and anything that adds idle memory without adding capability.
@@ -18,7 +19,7 @@ intel-ucode
 systemd
 systemd-sysvcompat
 sudo
-doas
+opendoas
 pacman
 pacman-contrib
 reflector
@@ -53,7 +54,10 @@ lm_sensors
 hwinfo
 
 # --- installer -------------------------------------------------------------
-calamares
+# Calamares is not in the Arch repositories. It comes from the AIO package
+# repository once packaging/generate.sh has built it, so it is not listed here
+# until that repository is published; otherwise the image cannot be built.
+# calamares
 efibootmgr
 grub
 os-prober
@@ -85,7 +89,6 @@ mesa
 vulkan-radeon
 vulkan-intel
 nvidia-utils
-libva-mesa-driver
 noto-fonts
 noto-fonts-emoji
 ttf-liberation
@@ -106,21 +109,25 @@ firefox
 mpv
 
 # --- Windows compatibility -------------------------------------------------
+# wine lives in multilib. DXVK and VKD3D are not packages here: the engine
+# preparation script fetches them from upstream releases into the Wine runtime
+# directory, so they are versioned per release rather than tied to the distro.
 wine
 wine-mono
 wine-gecko
 winetricks
-dxvk
 vkd3d
 gamemode
 mangohud
 
 # --- macOS compatibility ---------------------------------------------------
-# darling is built from source by scripts/build-darling.sh and shipped in the
-# AIO repository; it is not in the Arch repositories. Enable once packaged:
+# Darling is not in the Arch repositories; it is built from source and shipped
+# via the AIO repository. Enable the package here once that exists.
 # darling
-dmg2img
+# dmg2img is in the AUR, and Darling's hdiutil is the primary path for .dmg,
+# so it is not required in the image.
 libarchive
+zstd
 
 # --- development -----------------------------------------------------------
 python
