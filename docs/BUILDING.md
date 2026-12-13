@@ -77,6 +77,26 @@ scripts/build-iso.sh
 Staging exists so the shipped image always matches the tested tree. Nothing is
 duplicated by hand, and the staged output is git-ignored.
 
+Build dependencies beyond `archiso` itself: `syslinux` (BIOS boot), `systemd`
+(systemd-boot for UEFI), `squashfs-tools`, `libisoburn`, `btrfs-progs`,
+`dosfstools`, `mtools`, `zstd`. `scripts/bootstrap-dev.sh` installs all of them
+after asking.
+
+---
+
+## Building the macOS engine
+
+Darling is not packaged for Arch, so it is built from source:
+
+```bash
+./scripts/prepare-darling.sh --check    # verify dependencies, build nothing
+./scripts/prepare-darling.sh            # build and install
+```
+
+It installs into `~/.aio/darling`, so removing it is one `rm -rf`. The build is
+long; run `--check` first so a missing dependency does not surface forty minutes
+in.
+
 ---
 
 ## Testing the ISO
