@@ -60,33 +60,31 @@ install_windows() {
   local prefix
   prefix="$(wine_prefix_create "${id}")"
   wine_install_dlls "${prefix}"
+  caps_init "${id}"
 
   compat_predict "${name}" wine
 
   step "Running Windows installer: ${base}"
-  step "  sandbox: network denied, home denied, only the prefix is visible"
+  step "  sandbox: network denied, home denied, only the environment is writable"
 
   local winpath
   winpath="$(wine_path "${prefix}" "${file}")"
+  local srcdir
+  srcdir="$(cd -- "$(dirname -- "${file}")" && pwd)"
 
   if have bwrap; then
-    bwrap \
-      --ro-bind /usr /usr \
-      --ro-bind /etc /etc \
-      --dev /dev --proc /proc --tmpfs /tmp \
-      --bind "${prefix}" "${prefix}" \
-      --bind "$(dirname "${file}")" "$(dirname "${file}")" \
-      --unshare-all --die-with-parent \
+    build_bwrap_args "${id}" "${prefix}" \
+      "$(registry_field "${id}" sandbox 2>/dev/null || printf default)"
+    bwrap "${BWRAP_ARGS[@]}" \
+      --ro-bind "${srcdir}" "${srcdir}" \
       --setenv WINEPREFIX "${prefix}" \
       --setenv WINEARCH win64 \
       --setenv WINEDEBUG -all \
-      --setenv DISPLAY "${DISPLAY:-}" \
-      --setenv WAYLAND_DISPLAY "${WAYLAND_DISPLAY:-}" \
-      --setenv XDG_RUNTIME_DIR "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" \
-      wine "${winpath}"
+      wine "${winpath}" || warn "the installer exited with an error"
   else
-    warn "bubblewrap not found -- running without sandbox"
-    WINEPREFIX="${prefix}" WINEARCH=win64 WINEDEBUG=-all wine "${winpath}"
+    warn "bubblewrap not found -- running without a sandbox"
+    WINEPREFIX="${prefix}" WINEARCH=win64 WINEDEBUG=-all wine "${winpath}" \
+      || warn "the installer exited with an error"
   fi
 
   register_windows_targets "${id}" "${name}" "${prefix}"
@@ -319,6 +317,7 @@ cmd_remove() {
   esac
 
   registry_remove "${id}"
+  caps_forget "${id}"
   audit "app.remove" "${id}" "${source}"
   ok "Removed ${id}"
 }

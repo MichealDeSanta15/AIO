@@ -47,10 +47,13 @@ cmd_run() {
   step "Launching ${id} (${source})"
   audit "app.run" "${id}" "${source}"
 
+  # Make sure the capability file exists before the sandbox reads it.
+  caps_init "${id}"
+
   case "${source}" in
-    wine)    launch_wine "${exec_}" "${prefix}" "${sandbox}" "${extra[@]+"${extra[@]}"}" ;;
-    darling) launch_darling "${exec_}" "${prefix}" "${sandbox}" "${extra[@]+"${extra[@]}"}" ;;
-    *)       launch_native "${exec_}" "${sandbox}" "${extra[@]+"${extra[@]}"}" ;;
+    wine)    launch_wine "${exec_}" "${prefix}" "${sandbox}" "${id}" "${extra[@]+"${extra[@]}"}" ;;
+    darling) launch_darling "${exec_}" "${prefix}" "${sandbox}" "${id}" "${extra[@]+"${extra[@]}"}" ;;
+    *)       launch_native "${exec_}" "${sandbox}" "${id}" "${extra[@]+"${extra[@]}"}" ;;
   esac
 }
 
@@ -66,98 +69,113 @@ run_path() {
       local prefix id
       id="$(slug "$(basename "${path}")")"
       prefix="$(wine_prefix_create "${id}")"
-      launch_wine "$(wine_path "${prefix}" "${path}")" "${prefix}" default "${extra[@]+"${extra[@]}"}"
+      caps_init "${id}"
+      launch_wine "$(wine_path "${prefix}" "${path}")" "${prefix}" default "${id}" \
+        "${extra[@]+"${extra[@]}"}"
       ;;
     darling)
       darling_available || die "macOS engine not installed" "aio install darling"
       if is_app_bundle "${path}"; then
-        local exe
+        local exe id
         exe="$(bundle_executable "${path}")"
-        launch_darling "${exe}" "${path}" default "${extra[@]+"${extra[@]}"}"
+        id="$(slug "$(bundle_name "${path}")")"
+        caps_init "${id}"
+        launch_darling "${exe}" "${path}" default "${id}" \
+          "${extra[@]+"${extra[@]}"}"
       else
         die "'${path}' is not a macOS application bundle" "use aio install for .dmg/.pkg"
       fi
       ;;
     *)
-      launch_native "${path}" default "${extra[@]+"${extra[@]}"}"
+      launch_native "${path}" default "adhoc-$(slug "$(basename "${path}")")" \
+        "${extra[@]+"${extra[@]}"}"
       ;;
   esac
 }
 
 # --- launchers ------------------------------------------------------------
 
-# Common bwrap arguments for an app that is allowed a display.
-_bwrap_display() {
-  printf '%s\0' \
-    --ro-bind /usr /usr \
-    --ro-bind /etc /etc \
-    --dev /dev \
-    --proc /proc \
-    --tmpfs /tmp \
-    --unshare-user --unshare-ipc --unshare-uts --unshare-cgroup \
-    --die-with-parent
+# Build the final argument list into the global array BWRAP_ARGS.
+# Reads one argument per line so paths with spaces survive intact.
+build_bwrap_args() {
+  local id="$1" prefix="$2" mode="$3"
+  BWRAP_ARGS=()
+  local line
+  while IFS= read -r line; do
+    [[ -n "${line}" ]] && BWRAP_ARGS+=("${line}")
+  done < <(bwrap_args "${id}" "${prefix}" "${mode}")
+}
+
+# run_sandboxed <id> <prefix> <mode> <command...>
+run_sandboxed() {
+  local id="$1" prefix="$2" mode="$3"; shift 3
+
+  if [[ "${mode}" == "off" ]] || ! have bwrap; then
+    [[ "${mode}" != "off" ]] && warn "bubblewrap is not installed -- running unsandboxed"
+    audit "sandbox.bypass" "${id}" "mode=${mode} bwrap=$(have bwrap && printf yes || printf no)"
+    "$@"
+    return $?
+  fi
+
+  build_bwrap_args "${id}" "${prefix}" "${mode}"
+  audit "sandbox.run" "${id}" "caps=$(sandbox_summary "${id}" | tr '\n' ',' )"
+  exec bwrap "${BWRAP_ARGS[@]}" "$@"
 }
 
 launch_native() {
-  local exe="$1" sandbox="$2"; shift 2 || true
+  local exe="$1" sandbox="$2" id="$3"; shift 3 || true
   local -a extra=("$@")
-
-  if [[ "${sandbox}" == "off" ]] || ! have bwrap; then
-    exec "${exe}" "${extra[@]+"${extra[@]}"}"
-  fi
-
-  local -a bargs=()
-  mapfile -d '' -t bargs < <(_bwrap_display)
-  exec bwrap "${bargs[@]}" "${exe}" "${extra[@]+"${extra[@]}"}"
+  local -a cmd=("${exe}" "${extra[@]+"${extra[@]}"}")
+  run_sandboxed "${id}" "$(dirname -- "${exe}")" "${sandbox}" "${cmd[@]}"
 }
 
 launch_wine() {
-  local exe="$1" prefix="$2" sandbox="$3"; shift 3 || true
+  local exe="$1" prefix="$2" sandbox="$3" id="$4"; shift 4 || true
   local -a extra=("$@")
 
-  if ! have wine; then die "wine is not installed" "aio install wine"; fi
+  have wine || die "wine is not installed" "aio install wine"
 
-  if [[ "${sandbox}" == "off" ]] || ! have bwrap; then
-    WINEPREFIX="${prefix}" WINEARCH=win64 WINEDEBUG=-all \
-      exec wine "${exe}" "${extra[@]+"${extra[@]}"}"
+  # The registry stores the Windows-side path; translate it for this prefix.
+  local wine_target="${exe}"
+  if [[ "${exe}" != *:* ]]; then
+    wine_target="$(wine_path "${prefix}" "${exe}")"
   fi
 
-  local -a bargs=()
-  mapfile -d '' -t bargs < <(_bwrap_display)
-  exec bwrap \
-    "${bargs[@]}" \
-    --bind "${prefix}" "${prefix}" \
+  if [[ "${sandbox}" == "off" ]] || ! have bwrap; then
+    [[ "${sandbox}" != "off" ]] && warn "bubblewrap is not installed -- running unsandboxed"
+    audit "sandbox.bypass" "${id}" "mode=${sandbox}"
+    WINEPREFIX="${prefix}" WINEARCH=win64 WINEDEBUG=-all \
+      exec wine "${wine_target}" "${extra[@]+"${extra[@]}"}"
+  fi
+
+  build_bwrap_args "${id}" "${prefix}" "${sandbox}"
+  audit "sandbox.run" "${id}" "wine"
+  exec bwrap "${BWRAP_ARGS[@]}" \
     --setenv WINEPREFIX "${prefix}" \
     --setenv WINEARCH win64 \
     --setenv WINEDEBUG -all \
-    --setenv DISPLAY "${DISPLAY:-:0}" \
-    --setenv WAYLAND_DISPLAY "${WAYLAND_DISPLAY:-}" \
-    --setenv XDG_RUNTIME_DIR "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" \
-    --setenv PULSE_SERVER "${PULSE_SERVER:-}" \
-    wine "${exe}" "${extra[@]+"${extra[@]}"}"
+    wine "${wine_target}" "${extra[@]+"${extra[@]}"}"
 }
 
 launch_darling() {
-  local exe="$1" bundle="$2" sandbox="$3"; shift 3 || true
+  local exe="$1" bundle="$2" sandbox="$3" id="$4"; shift 4 || true
   local -a extra=("$@")
 
-  if ! darling_available; then die "macOS engine not installed" "aio install darling"; fi
+  darling_available || die "macOS engine is not installed" "aio install darling"
 
   local darling_bin
   darling_bin="$(command -v darling || printf '%s' "${AIO_DARLING_ROOT}/bin/darling")"
 
   if [[ "${sandbox}" == "off" ]] || ! have bwrap; then
+    [[ "${sandbox}" != "off" ]] && warn "bubblewrap is not installed -- running unsandboxed"
+    audit "sandbox.bypass" "${id}" "mode=${sandbox}"
     exec "${darling_bin}" "${exe}" "${extra[@]+"${extra[@]}"}"
   fi
 
-  local -a bargs=()
-  mapfile -d '' -t bargs < <(_bwrap_display)
-  exec bwrap \
-    "${bargs[@]}" \
-    --bind "${bundle}" "${bundle}" \
-    --setenv DISPLAY "${DISPLAY:-:0}" \
-    --setenv WAYLAND_DISPLAY "${WAYLAND_DISPLAY:-}" \
-    --setenv XDG_RUNTIME_DIR "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" \
+  build_bwrap_args "${id}" "${bundle}" "${sandbox}"
+  audit "sandbox.run" "${id}" "darling"
+  exec bwrap "${BWRAP_ARGS[@]}" \
+    --setenv AIO_EXEC "${exe}" \
     "${darling_bin}" "${exe}" "${extra[@]+"${extra[@]}"}"
 }
 

@@ -25,13 +25,16 @@ registry_touch() {
 }
 
 # Field extraction without jq: works because our writer emits a stable order.
-# Falls back to python3 if present for robustness.
+# The sed path also has to undo JSON escaping, which matters because Windows
+# paths are full of backslashes.
 _json_field() {
   local line="$1" key="$2"
   if have jq; then
     printf '%s' "${line}" | jq -r --arg k "${key}" '.[$k] // empty' 2>/dev/null
   else
-    printf '%s' "${line}" | sed -n "s/.*\"${key}\":\"\([^\"]*\)\".*/\1/p"
+    printf '%s' "${line}" \
+      | sed -n "s/.*\"${key}\":\"\([^\"]*\)\".*/\1/p" \
+      | sed -e 's/\\\\/\x01/g' -e 's/\\"/"/g' -e 's/\x01/\\/g'
   fi
 }
 

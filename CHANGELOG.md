@@ -20,6 +20,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `aio compat`: query the shipped compatibility database, with ratings, stats and
   a list of what is known not to work and why. Compatibility is predicted before
   an install begins.
+- A real per-app capability model: stored per application, enforced by bubblewrap,
+  and visible in `aio sandbox` and `aio perms`. Network and the home directory are
+  denied by default; input monitoring is not grantable outside developer mode.
+  `tests/sandbox-test.sh` inspects the real argument list to keep this honest.
 - Sandboxed launch through bubblewrap, with a per-app capability model.
 - audit log for installs, launches, sandbox changes and package scripts.
 - archiso profile with UEFI systemd-boot entries, verified package names and
@@ -35,10 +39,20 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   test, ISO build, docs link check.
 
 ### Fixed
+- Security: the network was never actually isolated. The capability model existed
+  only as an in-memory default and was neither stored nor enforced, so every
+  application shared the host network namespace and could reach the whole system.
+  Capabilities now live in `/var/lib/aio/caps/<id>.conf` and drive the real
+  bubblewrap argument list, with `--unshare-net` by default.
+- Security: `bwrap --setenv` was being passed `VAR=value` as one argument, which
+  sets a variable literally named `WINEPREFIX=/path`. Now passed as two arguments.
+- The no-jq registry fallback did not unescape JSON, so Windows paths
+  (`C:\app\app.exe`) arrived with doubled backslashes. Now unescaped.
 - plist parsing silently failed when `python3` was present but errored, losing the
   bundle name and identifier. Now tries `plutil`, then Python, then two XML paths.
 - `aio doctor` no longer fails on a development machine; use `--strict` for that.
 - Registry lookups no longer abort the CLI under `set -e` when nothing matches.
+- Piping into `grep -q` under `pipefail` is racy; all such checks now capture first.
 - Cross-platform safety: all scripts are ASCII, so they run on any console encoding.
 
 ### Notes

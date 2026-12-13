@@ -47,17 +47,50 @@ reason about.
 
 Every application runs inside `bubblewrap`. Not optional, not a Flatpak-only feature.
 
+The capability store lives in `/var/lib/aio/caps/<id>.conf`, one flat key=value file
+per application, and `cli/lib/sandbox.sh` is the single place that turns it into a
+`bubblewrap` argument list. `tests/sandbox-test.sh` substitutes a `bwrap` stub that
+records its arguments and asserts on what was really passed, so the guarantees below
+cannot silently regress.
+
 ```text
 aio run app.exe
   └─ bwrap
       --ro-bind /usr /usr
       --ro-bind /etc /etc
-      --tmpfs /tmp
       --dev /dev
       --proc /proc
-      --unshare-all
-      --share-net            (only if network permission granted)
-      --bind <prefix> /       (the app's own root)
+      --tmpfs /tmp
+      --tmpfs /var/tmp
+      --bind <its own prefix>
+      --bind $XDG_RUNTIME_DIR          (Wayland socket, PipeWire)
+      --unshare-user --unshare-ipc --unshare-uts --unshare-cgroup
+      --unshare-net                    unless network was granted
+      --die-with-parent --new-session
+      <command>
+```
+
+### The capability model
+
+| Capability | Default | Notes |
+|---|---|---|
+| `gpu` | allowed | required by any graphical application |
+| `audio` | allowed | `/dev/snd` |
+| `clipboard` | allowed | through the session socket |
+| `network` | **denied** | `--unshare-net` is added unless granted |
+| `home` | **denied** | the home directory is not bound at all |
+| `camera` | denied | |
+| `microphone` | denied | |
+| `screen` | denied | |
+| `usb` | denied | granted per device |
+| `input` | denied | **not grantable outside developer mode** |
+
+```bash
+aio sandbox firefox --allow network
+aio sandbox some-app --deny home
+aio sandbox some-app --off          # logged, warned, discouraged
+aio sandbox some-app --reset
+aio perms some-app                  # plain language
 ```
 
 ### What an app sees by default
@@ -66,14 +99,15 @@ aio run app.exe
 |---|---|
 | Its own prefix (`C:\` or bundle root) | ✅ |
 | System libraries | read-only |
+| Session runtime directory | read-write (sockets only) |
 | Home directory | ❌ invisible |
 | Other apps' prefixes | ❌ |
 | Network | ❌ until granted |
-| Camera / mic | ❌ until granted |
-| Screen capture | ❌ until granted |
-| Clipboard | mediated (explicit `wl-clipboard` bridge) |
+| Camera / mic / screen / input | ❌ until granted |
+| GPU and audio devices | ✅ |
 | USB devices | ❌ until granted |
-| Persistence outside its prefix | ❌ |
+
+Every capability change and every sandboxed launch is written to the audit log.
 
 ### Security-scoped file grants
 

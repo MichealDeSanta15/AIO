@@ -97,7 +97,8 @@ expect_fail "doctor fails for unknown app" "${CLI}" doctor doesnotexist
 # --- security -------------------------------------------------------------
 expect_contains "perms page renders"     "Test App" "${CLI}" perms testapp
 expect_contains "perms mention network"  "Network"  "${CLI}" perms testapp
-expect_contains "sandbox shows mode"     "Mode"     "${CLI}" sandbox testapp
+expect_contains "sandbox lists network"  "network"  "${CLI}" sandbox testapp
+expect_contains "sandbox denies by default" "denied" "${CLI}" sandbox testapp
 expect_contains "audit is empty-safe"    "No audit events" "${CLI}" audit
 
 # --- dev mode -------------------------------------------------------------

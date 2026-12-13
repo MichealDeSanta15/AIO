@@ -93,10 +93,11 @@ check "permissions page renders"    "macOS environment" "${CLI}" perms testapp
 check "audit recorded the install"  "app.install"       "${CLI}" audit testapp
 
 step "sandbox controls"
-check "sandbox shows current mode"  "Mode"     "${CLI}" sandbox testapp
-check "network can be granted"      "network"  "${CLI}" sandbox testapp --allow network
+check "sandbox lists capabilities"  "network"  "${CLI}" sandbox testapp
+check "network can be granted"      "Granted"  "${CLI}" sandbox testapp --allow network
+check "grant is reflected"          "allowed"  "${CLI}" sandbox testapp
 check "sandbox can be disabled"     "DISABLED" "${CLI}" sandbox testapp --off
-check "sandbox can be re-enabled"   "Mode"     "${CLI}" sandbox testapp --on
+check "sandbox can be re-enabled"   "enabled"  "${CLI}" sandbox testapp --on
 
 step "removal"
 AIO_ASSUME_YES=1 "${CLI}" remove testapp >/dev/null 2>&1 || true

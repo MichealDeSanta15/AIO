@@ -28,6 +28,8 @@ source "${AIO_LIB}/common.sh"
 source "${AIO_LIB}/registry.sh"
 # shellcheck source=lib/engines.sh
 source "${AIO_LIB}/engines.sh"
+# shellcheck source=lib/sandbox.sh
+source "${AIO_LIB}/sandbox.sh"
 # shellcheck source=lib/cmd-install.sh
 source "${AIO_LIB}/cmd-install.sh"
 # shellcheck source=lib/cmd-run.sh
