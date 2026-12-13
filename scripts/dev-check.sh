@@ -27,11 +27,12 @@ while IFS= read -r f; do
 done < <(printf '%s\n' cli/aio cli/lib/*.sh scripts/*.sh tests/*.sh \
   iso/airootfs/root/customize_airootfs.sh)
 
-section "executable bits"
-while IFS= read -r f; do
-  if [[ -x "${f}" ]]; then ok_ "executable ${f}"; else no_ "executable ${f}"; fi
-done < <(printf '%s\n' cli/aio scripts/*.sh tests/*.sh \
-  iso/airootfs/root/customize_airootfs.sh)
+section "executable bits (git index)"
+if ./scripts/fix-exec-bits.sh --check; then
+  ok_ "all scripts executable in the index"
+else
+  no_ "some scripts are not executable in the index"
+fi
 
 section "shellcheck"
 if command -v shellcheck >/dev/null 2>&1; then

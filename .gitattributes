@@ -1,0 +1,19 @@
+# Normalise line endings: the build environment is Linux, and CRLF in a shell
+# script breaks the shebang interpreter lookup.
+* text=auto eol=lf
+
+*.sh   text eol=lf
+*.bash text eol=lf
+
+# The command has no extension.
+cli/aio text eol=lf
+
+# Generated or binary content that must not be touched.
+*.png  binary
+*.jpg  binary
+*.iso  binary
+*.zst  binary
+*.qcow2 binary
+
+# Vendored third-party sources, if any are ever added, keep their own opinions.
+vendor/** -text
