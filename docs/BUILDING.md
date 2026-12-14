@@ -117,6 +117,29 @@ To test the low-memory claim:
 ./scripts/bench-memory.sh --target-mb 1024
 ```
 
+### From Windows, without WSL
+
+`scripts/vm-test.ps1` does the same job with QEMU for Windows:
+
+```powershell
+winget install --id SoftwareFreedomConservancy.QEMU -e
+# reopen the terminal so PATH is refreshed
+
+.\scripts\vm-test.ps1                 # newest ISO, 4 GB RAM
+.\scripts\vm-test.ps1 -RamMB 2048     # the low-memory test
+.\scripts\vm-test.ps1 -Fresh          # throw the disk away
+.\scripts\vm-test.ps1 -Install        # boot the installed system
+```
+
+It boots with BIOS (SeaBIOS), which needs no firmware files, and enables WHPX
+acceleration when Virtual Machine Platform is available. Enable that feature in
+Windows Features for a usable speed; without it QEMU falls back to software
+emulation and everything is slow.
+
+To get an ISO without Linux at all, download the artifact from the **Actions**
+tab: open the newest `CI` run, scroll to `Artifacts`, and take `aio-iso`. It
+contains the image and its checksum. Unzip it into `out\` so the script finds it.
+
 ---
 
 ## Testing the CLI without building anything
@@ -142,14 +165,20 @@ AIO_STATE=/tmp/aio ./cli/aio apps
 
 | Job | What it checks |
 |---|---|
-| `lint` | `shellcheck` on every script, executable bits |
+| `lint` | `shellcheck`, executable bits, portability hazards |
 | `cli-tests` | CLI test suite |
-| `cli-tests-no-jq` | the fallback registry parser, by removing `jq` |
-| `iso-build` | builds the ISO in an Arch container, uploads the artefact |
+| `cli-tests-no-jq` | the fallback registry parser, via `AIO_NO_JQ=1` |
+| `sandbox-tests` | 37 assertions on the real bubblewrap argument list |
+| `registry-tests` | both parsers, with and without jq |
+| `desktop-tests` | `.desktop` and MIME files parse and agree |
+| `build-tests` | ELF, PE and Mach-O by magic bytes |
+| `iso-build` | validates the profile, builds the ISO, uploads the artefact |
 | `docs-check` | every referenced document exists |
 
 The ISO job runs in a privileged `archlinux` container and takes roughly 15-25
-minutes. Artefacts are kept for 7 days.
+minutes. Artefacts are kept for 7 days. If it fails, it opens an **issue**
+containing the build log: job logs need authentication to read, and an issue
+does not. That is how the build errors were found.
 
 ---
 
