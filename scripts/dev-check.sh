@@ -68,12 +68,13 @@ else
   ./scripts/validate-profile.sh || true
 fi
 
-section "package names"
-if ./scripts/check-package-names.sh >/dev/null 2>&1; then
-  ok_ "package names resolve"
+section "package names (advisory)"
+# Remote API: never fatal. The authoritative check runs inside the build
+# container against a real pacman database.
+if ./scripts/check-package-names.sh; then
+  ok_ "package names"
 else
-  no_ "package names"
-  ./scripts/check-package-names.sh || true
+  warn "package name check reported problems (see above)"
 fi
 
 section "CLI unit tests"
